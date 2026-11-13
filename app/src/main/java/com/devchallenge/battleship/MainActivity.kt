@@ -4,44 +4,47 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import com.devchallenge.battleship.ui.theme.BattleshipTheme
+import androidx.compose.ui.graphics.Color
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.devchallenge.battleship.ui.FondoMar
+import com.devchallenge.battleship.ui.Pantalla
+import com.devchallenge.battleship.ui.PantallaInicio
+import com.devchallenge.battleship.ui.PantallaSalaEspera
+import com.devchallenge.battleship.ui.SalaViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            BattleshipTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
+            MaterialTheme {
+                App()
             }
         }
     }
 }
 
+/** Muestra una pantalla u otra según el estado del ViewModel. */
 @Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
+fun App(vm: SalaViewModel = viewModel()) {
+    val estado by vm.estado.collectAsStateWithLifecycle()
 
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    BattleshipTheme {
-        Greeting("Android")
+    when (estado.pantalla) {
+        Pantalla.CARGANDO -> FondoMar {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = Color.White)
+            }
+        }
+        Pantalla.INICIO -> PantallaInicio(estado, vm)
+        Pantalla.SALA_ESPERA -> PantallaSalaEspera(estado, vm)
     }
 }
