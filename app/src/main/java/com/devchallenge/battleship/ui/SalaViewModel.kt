@@ -4,18 +4,20 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.devchallenge.battleship.data.Flota
+import com.devchallenge.battleship.data.Isla
 import com.devchallenge.battleship.data.Jugador
 import com.devchallenge.battleship.data.Preferencias
 import com.devchallenge.battleship.data.Sala
 import com.devchallenge.battleship.data.SalaRepository
+import com.devchallenge.battleship.data.Zona
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** Pantallas de la fase 1. La navegación es por estado: más simple que Navigation Compose para 2 pantallas. */
-enum class Pantalla { CARGANDO, INICIO, SALA_ESPERA }
+/** Pantallas del juego. La navegación es por estado: más simple que Navigation Compose. */
+enum class Pantalla { CARGANDO, INICIO, SALA_ESPERA, MAPA }
 
 data class EstadoUi(
     val pantalla: Pantalla = Pantalla.CARGANDO,
@@ -25,11 +27,15 @@ data class EstadoUi(
     val sala: Sala? = null,
     val jugadores: List<Jugador> = emptyList(),
     val ocupado: Boolean = false,
-    val error: String? = null
+    val error: String? = null,
+    val islas: List<Isla> = emptyList(),
+    val miZona: Zona? = null
 ) {
     val soyHost: Boolean get() = sala?.host == miUid
     val salaLlena: Boolean get() = sala != null && jugadores.size == sala.nJugadores
     val yo: Jugador? get() = jugadores.firstOrNull { it.uid == miUid }
+    /** Jugadores ordenados por turno (solo tiene sentido cuando la partida ha empezado). */
+    val ordenTurnos: List<Jugador> get() = jugadores.filter { it.ordenTurno != null }.sortedBy { it.ordenTurno }
 }
 
 class SalaViewModel(app: Application) : AndroidViewModel(app) {
@@ -101,6 +107,10 @@ class SalaViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /**
+     * Salir de la sala. En la sala de espera, te vas sin más.
+     * Con la partida en marcha, el servidor te marca como eliminado (abandonar).
+     */
     fun salirSala() {
         val sala = _estado.value.sala ?: return
         viewModelScope.launch {
@@ -108,15 +118,31 @@ class SalaViewModel(app: Application) : AndroidViewModel(app) {
                 escucha?.cancel()
                 repo.dejarDeEscuchar()
                 repo.salirSala(sala.id)
-                prefs.olvidarSala()
-                _estado.update { it.copy(pantalla = Pantalla.INICIO, sala = null, jugadores = emptyList()) }
+                irAlInicio()
             }
         }
     }
 
-    /** En la fase 1 el botón solo comprueba las condiciones; la partida llega en la fase 2. */
+    /** Cuando la partida ya ha terminado: volver al inicio sin avisar al servidor. */
+    fun volverAlInicio() {
+        viewModelScope.launch {
+            escucha?.cancel()
+            repo.dejarDeEscuchar()
+            irAlInicio()
+        }
+    }
+
+    private suspend fun irAlInicio() {
+        prefs.olvidarSala()
+        _estado.update {
+            it.copy(pantalla = Pantalla.INICIO, sala = null, jugadores = emptyList(), islas = emptyList(), miZona = null)
+        }
+    }
+
+    /** Solo el anfitrión. El servidor genera el mapa; el cambio de estado llega a todos por Realtime. */
     fun empezarPartida() {
-        _estado.update { it.copy(error = "La partida se programa en la fase 2") }
+        val sala = _estado.value.sala ?: return
+        viewModelScope.launch { ejecutar { repo.empezarPartida(sala.id) } }
     }
 
     fun cerrarError() = _estado.update { it.copy(error = null) }
@@ -125,8 +151,7 @@ class SalaViewModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun entrarEnSala(salaId: String) {
         prefs.guardarSala(salaId)
-        recargar(salaId)
-        _estado.update { it.copy(pantalla = Pantalla.SALA_ESPERA) }
+        recargar(salaId)   // decide si mostrar la sala de espera o el mapa
 
         // Tiempo real: cada cambio en la sala o en sus jugadores → volvemos a leer
         escucha?.cancel()
@@ -144,12 +169,25 @@ class SalaViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         val jugadores = repo.obtenerJugadores(salaId)
+        val yo = jugadores.firstOrNull { it.uid == _estado.value.miUid }
+
+        // Si la partida ya ha empezado, cargamos el mapa (una sola vez: no cambia durante la partida)
+        val enPartida = sala.estado != "espera"
+        var islas = _estado.value.islas
+        var miZona = _estado.value.miZona
+        if (enPartida && yo != null && (islas.isEmpty() || miZona == null)) {
+            islas = repo.obtenerIslas(salaId)
+            miZona = repo.obtenerMiZona(yo.id)
+        }
+
         _estado.update { e ->
-            val miFlota = jugadores.firstOrNull { it.uid == e.miUid }?.flota
             e.copy(
                 sala = sala,
                 jugadores = jugadores,
-                flota = miFlota?.let { Flota.desdeId(it) } ?: e.flota
+                flota = yo?.flota?.let { Flota.desdeId(it) } ?: e.flota,
+                islas = if (enPartida) islas else emptyList(),
+                miZona = if (enPartida) miZona else null,
+                pantalla = if (enPartida) Pantalla.MAPA else Pantalla.SALA_ESPERA
             )
         }
     }
@@ -181,6 +219,8 @@ class SalaViewModel(app: Application) : AndroidViewModel(app) {
             "No existe ninguna sala con ese código",
             "La sala está llena",
             "La partida ya ha empezado",
+            "La sala todavía no está llena",
+            "Solo el anfitrión puede empezar la partida",
             "No hay sesión"
         )
         return conocidos.firstOrNull { texto.contains(it) } ?: "Error: $texto"

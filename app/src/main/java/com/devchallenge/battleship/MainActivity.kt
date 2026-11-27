@@ -18,6 +18,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.devchallenge.battleship.ui.FondoMar
 import com.devchallenge.battleship.ui.Pantalla
 import com.devchallenge.battleship.ui.PantallaInicio
+import com.devchallenge.battleship.ui.PantallaMapa
 import com.devchallenge.battleship.ui.PantallaSalaEspera
 import com.devchallenge.battleship.ui.SalaViewModel
 
@@ -33,7 +34,6 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/** Muestra una pantalla u otra según el estado del ViewModel. */
 @Composable
 fun App(vm: SalaViewModel = viewModel()) {
     val estado by vm.estado.collectAsStateWithLifecycle()
@@ -46,5 +46,6 @@ fun App(vm: SalaViewModel = viewModel()) {
         }
         Pantalla.INICIO -> PantallaInicio(estado, vm)
         Pantalla.SALA_ESPERA -> PantallaSalaEspera(estado, vm)
+        Pantalla.MAPA -> PantallaMapa(estado, vm)
     }
 }

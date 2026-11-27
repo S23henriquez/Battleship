@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 64" width="256" height="64">
+  <!-- Propulsores traseros -->
+  <rect x="6" y="24" width="12" height="16" rx="4" fill="#1ABC9C" stroke="#1E272C" stroke-width="2" />
+  <!-- Casco aerodinámico futurista -->
+  <path d="M 16 32 C 24 10, 60 6, 230 16 C 244 22, 248 28, 252 32 C 248 36, 244 42, 230 48 C 60 58, 24 54, 16 32 Z" fill="#2C3E50" stroke="#1E272C" stroke-width="3" stroke-linejoin="round" />
+  <path d="M 24 32 C 32 16, 65 12, 218 20 C 230 25, 234 29, 238 32 C 234 35, 230 39, 218 44 C 65 52, 32 48, 24 32 Z" fill="#34495E" stroke="#1E272C" stroke-width="2" />
+  <!-- Líneas de neón turquesa -->
+  <path d="M 40 32 L 200 32" stroke="#1ABC9C" stroke-width="4" stroke-linecap="round" />
+  <!-- Cabina de mando de cristal -->
+  <rect x="110" y="22" width="45" height="20" rx="8" fill="#3498DB" stroke="#1E272C" stroke-width="3" />
+  <rect x="120" y="26" width="25" height="12" rx="4" fill="#E0F7FA" />
+</svg>

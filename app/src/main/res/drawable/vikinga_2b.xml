@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generado a partir de vikinga_2b.svg (sprite creado con Gemini) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="128dp"
+    android:height="64dp"
+    android:viewportWidth="128"
+    android:viewportHeight="64">
+    <path
+        android:pathData="M15,10h98a5,5 0 0,1 5,5v0a5,5 0 0,1 -5,5h-98a5,5 0 0,1 -5,-5v-0a5,5 0 0,1 5,-5Z"
+        android:fillColor="#6E473B"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="3" />
+    <path
+        android:pathData="M11,21h106a5,5 0 0,1 5,5v1a5,5 0 0,1 -5,5h-106a5,5 0 0,1 -5,-5v-1a5,5 0 0,1 5,-5Z"
+        android:fillColor="#4A2E2B"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="3" />
+    <path
+        android:pathData="M11,33h106a5,5 0 0,1 5,5v1a5,5 0 0,1 -5,5h-106a5,5 0 0,1 -5,-5v-1a5,5 0 0,1 5,-5Z"
+        android:fillColor="#6E473B"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="3" />
+    <path
+        android:pathData="M15,45h98a5,5 0 0,1 5,5v0a5,5 0 0,1 -5,5h-98a5,5 0 0,1 -5,-5v-0a5,5 0 0,1 5,-5Z"
+        android:fillColor="#4A2E2B"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="3" />
+    <path
+        android:pathData="M32,8h4a2,2 0 0,1 2,2v45a2,2 0 0,1 -2,2h-4a2,2 0 0,1 -2,-2v-45a2,2 0 0,1 2,-2Z"
+        android:fillColor="#D2B48C"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="2" />
+    <path
+        android:pathData="M92,8h4a2,2 0 0,1 2,2v45a2,2 0 0,1 -2,2h-4a2,2 0 0,1 -2,-2v-45a2,2 0 0,1 2,-2Z"
+        android:fillColor="#D2B48C"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="2" />
+    <path
+        android:pathData="M50,32a14,14 0 1,0 28,0a14,14 0 1,0 -28,0Z"
+        android:fillColor="#F1C40F"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="3" />
+    <path
+        android:pathData="M60,32a4,4 0 1,0 8,0a4,4 0 1,0 -8,0Z"
+        android:fillColor="#7F8C8D"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="2" />
+</vector>

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generado a partir de agua.svg (sprite creado con Gemini) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <path
+        android:pathData="M27,12a5,5 0 1,0 10,0a5,5 0 1,0 -10,0Z"
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#1E1E1E"
+        android:strokeWidth="3" />
+    <path
+        android:pathData="M27,52a5,5 0 1,0 10,0a5,5 0 1,0 -10,0Z"
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#1E1E1E"
+        android:strokeWidth="3" />
+    <path
+        android:pathData="M7,32a5,5 0 1,0 10,0a5,5 0 1,0 -10,0Z"
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#1E1E1E"
+        android:strokeWidth="3" />
+    <path
+        android:pathData="M47,32a5,5 0 1,0 10,0a5,5 0 1,0 -10,0Z"
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#1E1E1E"
+        android:strokeWidth="3" />
+    <path
+        android:pathData="M14,18a4,4 0 1,0 8,0a4,4 0 1,0 -8,0Z"
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#1E1E1E"
+        android:strokeWidth="3" />
+    <path
+        android:pathData="M42,18a4,4 0 1,0 8,0a4,4 0 1,0 -8,0Z"
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#1E1E1E"
+        android:strokeWidth="3" />
+    <path
+        android:pathData="M14,46a4,4 0 1,0 8,0a4,4 0 1,0 -8,0Z"
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#1E1E1E"
+        android:strokeWidth="3" />
+    <path
+        android:pathData="M42,46a4,4 0 1,0 8,0a4,4 0 1,0 -8,0Z"
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#1E1E1E"
+        android:strokeWidth="3" />
+    <path
+        android:pathData="M21,32a11,11 0 1,0 22,0a11,11 0 1,0 -22,0Z"
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#1E1E1E"
+        android:strokeWidth="3" />
+</vector>

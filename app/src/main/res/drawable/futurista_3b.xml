@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generado a partir de futurista_3b.svg (sprite creado con Gemini) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="192dp"
+    android:height="64dp"
+    android:viewportWidth="192"
+    android:viewportHeight="64">
+    <path
+        android:pathData="M18,8h156a6,6 0 0,1 6,6v0a6,6 0 0,1 -6,6h-156a6,6 0 0,1 -6,-6v-0a6,6 0 0,1 6,-6Z"
+        android:fillColor="#ECF0F1"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="3" />
+    <path
+        android:pathData="M18,44h156a6,6 0 0,1 6,6v0a6,6 0 0,1 -6,6h-156a6,6 0 0,1 -6,-6v-0a6,6 0 0,1 6,-6Z"
+        android:fillColor="#ECF0F1"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="3" />
+    <path
+        android:pathData="M44,22h104a4,4 0 0,1 4,4v12a4,4 0 0,1 -4,4h-104a4,4 0 0,1 -4,-4v-12a4,4 0 0,1 4,-4Z"
+        android:fillColor="#00E5FF"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="3" />
+    <path
+        android:pathData="M55,22L55,42"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="2" />
+    <path
+        android:pathData="M96,22L96,42"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="2" />
+    <path
+        android:pathData="M137,22L137,42"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="2" />
+</vector>

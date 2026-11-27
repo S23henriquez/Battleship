@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generado a partir de pirata_2a.svg (sprite creado con Gemini) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="128dp"
+    android:height="64dp"
+    android:viewportWidth="128"
+    android:viewportHeight="64">
+    <path
+        android:pathData="M 14 32 C 14 14, 40 10, 114 20 C 120 26, 122 29, 124 32 C 122 35, 120 38, 114 44 C 40 54, 14 50, 14 32 Z"
+        android:fillColor="#A0522D"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="3"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M 22 32 C 22 18, 45 15, 106 23 C 111 27, 113 29, 115 32 C 113 35, 111 37, 106 41 C 45 49, 22 46, 22 32 Z"
+        android:fillColor="#D2B48C"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="2" />
+    <path
+        android:pathData="M40,12L88,52"
+        android:strokeColor="#5C4033"
+        android:strokeWidth="4"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M40,52L88,12"
+        android:strokeColor="#5C4033"
+        android:strokeWidth="4"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M62,32a8,8 0 1,0 16,0a8,8 0 1,0 -16,0Z"
+        android:fillColor="#8C6239"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="2" />
+    <path
+        android:pathData="M66,26L66,38"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="2" />
+    <path
+        android:pathData="M74,26L74,38"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="2" />
+</vector>

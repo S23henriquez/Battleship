@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 64" width="128" height="64">
+  <!-- Toberas de propulsión -->
+  <rect x="6" y="20" width="12" height="10" rx="3" fill="#9B59B6" stroke="#1E272C" stroke-width="2" />
+  <rect x="6" y="34" width="12" height="10" rx="3" fill="#9B59B6" stroke="#1E272C" stroke-width="2" />
+  <!-- Casco afilado futurista -->
+  <path d="M 14 32 C 30 10, 70 8, 120 26 C 124 29, 126 31, 128 32 C 126 33, 124 35, 120 38 C 70 56, 30 54, 14 32 Z" fill="#2C3E50" stroke="#1E272C" stroke-width="3" stroke-linejoin="round" />
+  <!-- Núcleo láser rojo central -->
+  <ellipse cx="70" cy="32" rx="16" ry="8" fill="#E74C3C" stroke="#1E272C" stroke-width="2" />
+  <circle cx="70" cy="32" r="4" fill="#FFFFFF" />
+</svg>

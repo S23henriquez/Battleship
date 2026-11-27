@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 64" width="128" height="64">
+  <!-- Troncos horizontales que forman la balsa -->
+  <rect x="12" y="14" width="104" height="8" rx="4" fill="#8B4513" stroke="#1E272C" stroke-width="3" />
+  <rect x="8" y="23" width="112" height="9" rx="4" fill="#A0522D" stroke="#1E272C" stroke-width="3" />
+  <rect x="8" y="33" width="112" height="9" rx="4" fill="#8B4513" stroke="#1E272C" stroke-width="3" />
+  <rect x="12" y="43" width="104" height="8" rx="4" fill="#A0522D" stroke="#1E272C" stroke-width="3" />
+  <!-- Cuerdas de amarre verticales -->
+  <rect x="35" y="12" width="6" height="41" rx="2" fill="#D2B48C" stroke="#1E272C" stroke-width="2" />
+  <rect x="90" y="12" width="6" height="41" rx="2" fill="#D2B48C" stroke="#1E272C" stroke-width="2" />
+  <!-- Mástil y bandera pirata pequeña -->
+  <line x1="64" y1="32" x2="64" y2="10" stroke="#1E272C" stroke-width="3" stroke-linecap="round" />
+  <path d="M 64 12 L 82 17 L 64 22 Z" fill="#C0392B" stroke="#1E272C" stroke-width="2" />
+</svg>

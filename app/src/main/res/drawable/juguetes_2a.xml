@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generado a partir de juguetes_2a.svg (sprite creado con Gemini) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="128dp"
+    android:height="64dp"
+    android:viewportWidth="128"
+    android:viewportHeight="64">
+    <path
+        android:pathData="M22,36a42,24 0 1,0 84,0a42,24 0 1,0 -84,0Z"
+        android:fillColor="#F1C40F"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="3" />
+    <path
+        android:pathData="M76,36a16,16 0 1,0 32,0a16,16 0 1,0 -32,0Z"
+        android:fillColor="#F1C40F"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="3" />
+    <path
+        android:pathData="M 106 32 C 114 32, 116 36, 116 36 C 116 36, 114 40, 106 40 Z"
+        android:fillColor="#E67E22"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="2"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M93,32a3,3 0 1,0 6,0a3,3 0 1,0 -6,0Z"
+        android:fillColor="#1E272C" />
+</vector>

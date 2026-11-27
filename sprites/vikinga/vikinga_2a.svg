@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 64" width="128" height="64">
+  <!-- Remos proyectados -->
+  <line x1="30" y1="6" x2="45" y2="20" stroke="#4A2E2B" stroke-width="3" stroke-linecap="round" />
+  <line x1="75" y1="6" x2="90" y2="20" stroke="#4A2E2B" stroke-width="3" stroke-linecap="round" />
+  <line x1="30" y1="58" x2="45" y2="44" stroke="#4A2E2B" stroke-width="3" stroke-linecap="round" />
+  <line x1="75" y1="58" x2="90" y2="44" stroke="#4A2E2B" stroke-width="3" stroke-linecap="round" />
+  <!-- Casco ovalado estilizado -->
+  <path d="M 10 32 C 16 14, 40 10, 118 20 C 124 26, 124 38, 118 44 C 40 54, 16 50, 10 32 Z" fill="#6E473B" stroke="#1E272C" stroke-width="3" stroke-linejoin="round" />
+  <path d="M 18 32 C 24 18, 42 14, 110 22 C 114 27, 114 37, 110 42 C 42 46, 24 46, 18 32 Z" fill="#8D5524" stroke="#1E272C" stroke-width="2" />
+  <!-- Escudos laterales -->
+  <circle cx="64" cy="12" r="7" fill="#2980B9" stroke="#1E272C" stroke-width="2" />
+  <circle cx="64" cy="52" r="7" fill="#2980B9" stroke="#1E272C" stroke-width="2" />
+  <circle cx="64" cy="12" r="2" fill="#F1C40F" />
+  <circle cx="64" cy="52" r="2" fill="#F1C40F" />
+</svg>

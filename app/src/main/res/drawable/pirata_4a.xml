@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generado a partir de pirata_4a.svg (sprite creado con Gemini) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="256dp"
+    android:height="64dp"
+    android:viewportWidth="256"
+    android:viewportHeight="64">
+    <path
+        android:pathData="M 12 32 C 20 12, 50 8, 230 16 C 245 22, 248 28, 250 32 C 248 36, 245 42, 230 48 C 50 56, 20 52, 12 32 Z"
+        android:fillColor="#5C4033"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="3"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M 22 32 C 28 18, 50 14, 220 20 C 232 25, 235 29, 238 32 C 235 35, 232 39, 220 44 C 50 50, 28 46, 22 32 Z"
+        android:fillColor="#8D5524"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="2" />
+    <path
+        android:pathData="M80,32L80,12"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="3"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M140,32L140,8"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="3"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M200,32L200,16"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="3"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M 60 16 L 100 16 L 95 28 L 65 28 Z"
+        android:fillColor="#F5DEB3"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="2" />
+    <path
+        android:pathData="M 115 12 L 165 12 L 160 26 L 120 26 Z"
+        android:fillColor="#F5DEB3"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="2" />
+    <path
+        android:pathData="M 185 18 L 215 18 L 210 26 L 190 26 Z"
+        android:fillColor="#F5DEB3"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="2" />
+    <path
+        android:pathData="M 35 26 L 50 30 L 35 34 Z"
+        android:fillColor="#C0392B"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="2" />
+    <path
+        android:pathData="M97,20a3,3 0 1,0 6,0a3,3 0 1,0 -6,0Z"
+        android:fillColor="#1E272C" />
+    <path
+        android:pathData="M127,20a3,3 0 1,0 6,0a3,3 0 1,0 -6,0Z"
+        android:fillColor="#1E272C" />
+    <path
+        android:pathData="M157,20a3,3 0 1,0 6,0a3,3 0 1,0 -6,0Z"
+        android:fillColor="#1E272C" />
+    <path
+        android:pathData="M97,44a3,3 0 1,0 6,0a3,3 0 1,0 -6,0Z"
+        android:fillColor="#1E272C" />
+    <path
+        android:pathData="M127,44a3,3 0 1,0 6,0a3,3 0 1,0 -6,0Z"
+        android:fillColor="#1E272C" />
+    <path
+        android:pathData="M157,44a3,3 0 1,0 6,0a3,3 0 1,0 -6,0Z"
+        android:fillColor="#1E272C" />
+</vector>

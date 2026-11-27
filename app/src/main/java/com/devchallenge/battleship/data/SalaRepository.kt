@@ -59,6 +59,22 @@ class SalaRepository {
         supabase.postgrest.rpc("salir_sala", buildJsonObject { put("p_sala", salaId) })
     }
 
+    /** Solo el anfitrión, con la sala llena: el servidor genera islas, zonas y turnos. */
+    suspend fun empezarPartida(salaId: String) {
+        supabase.postgrest.rpc("empezar_partida", buildJsonObject { put("p_sala", salaId) })
+    }
+
+    suspend fun obtenerIslas(salaId: String): List<Isla> =
+        supabase.from("islas").select {
+            filter { eq("sala_id", salaId) }
+        }.decodeList<Isla>()
+
+    /** El RLS solo devuelve la zona propia: aunque pidiéramos otra, llegaría vacía. */
+    suspend fun obtenerMiZona(jugadorId: String): Zona? =
+        supabase.from("jugador_zonas").select {
+            filter { eq("jugador_id", jugadorId) }
+        }.decodeList<Zona>().firstOrNull()
+
     /** Devuelve null si la sala ya no existe o el jugador no está en ella (el RLS la oculta). */
     suspend fun obtenerSala(salaId: String): Sala? =
         supabase.from("salas").select {

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generado a partir de pirata_4b.svg (sprite creado con Gemini) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="256dp"
+    android:height="64dp"
+    android:viewportWidth="256"
+    android:viewportHeight="64">
+    <path
+        android:pathData="M 10 32 C 16 12, 40 8, 235 14 C 246 22, 250 28, 252 32 C 250 36, 246 42, 235 50 C 40 56, 16 52, 10 32 Z"
+        android:fillColor="#6E473B"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="3"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M 18 32 C 24 16, 45 12, 222 18 C 232 24, 236 28, 240 32 C 236 36, 232 40, 222 46 C 45 52, 24 48, 18 32 Z"
+        android:fillColor="#8B5A2B"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="2" />
+    <path
+        android:pathData="M76,18a4,4 0 1,0 8,0a4,4 0 1,0 -8,0Z"
+        android:fillColor="#1E272C" />
+    <path
+        android:pathData="M116,18a4,4 0 1,0 8,0a4,4 0 1,0 -8,0Z"
+        android:fillColor="#1E272C" />
+    <path
+        android:pathData="M156,18a4,4 0 1,0 8,0a4,4 0 1,0 -8,0Z"
+        android:fillColor="#1E272C" />
+    <path
+        android:pathData="M76,46a4,4 0 1,0 8,0a4,4 0 1,0 -8,0Z"
+        android:fillColor="#1E272C" />
+    <path
+        android:pathData="M116,46a4,4 0 1,0 8,0a4,4 0 1,0 -8,0Z"
+        android:fillColor="#1E272C" />
+    <path
+        android:pathData="M156,46a4,4 0 1,0 8,0a4,4 0 1,0 -8,0Z"
+        android:fillColor="#1E272C" />
+    <path
+        android:pathData="M100,32L100,10"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="3"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M170,32L170,10"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="3"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M 80 12 L 120 12 L 115 26 L 85 26 Z"
+        android:fillColor="#F5DEB3"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="2" />
+    <path
+        android:pathData="M 150 12 L 190 12 L 185 26 L 155 26 Z"
+        android:fillColor="#F5DEB3"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="2" />
+</vector>

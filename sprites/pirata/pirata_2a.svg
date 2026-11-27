@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 64" width="128" height="64">
+  <!-- Casco ovalado de bote -->
+  <path d="M 14 32 C 14 14, 40 10, 114 20 C 120 26, 122 29, 124 32 C 122 35, 120 38, 114 44 C 40 54, 14 50, 14 32 Z" fill="#A0522D" stroke="#1E272C" stroke-width="3" stroke-linejoin="round" />
+  <path d="M 22 32 C 22 18, 45 15, 106 23 C 111 27, 113 29, 115 32 C 113 35, 111 37, 106 41 C 45 49, 22 46, 22 32 Z" fill="#D2B48C" stroke="#1E272C" stroke-width="2" />
+  <!-- Remos cruzados -->
+  <line x1="40" y1="12" x2="88" y2="52" stroke="#5C4033" stroke-width="4" stroke-linecap="round" />
+  <line x1="40" y1="52" x2="88" y2="12" stroke="#5C4033" stroke-width="4" stroke-linecap="round" />
+  <!-- Pequeño barril interior -->
+  <circle cx="70" cy="32" r="8" fill="#8C6239" stroke="#1E272C" stroke-width="2" />
+  <line x1="66" y1="26" x2="66" y2="38" stroke="#1E272C" stroke-width="2" />
+  <line x1="74" y1="26" x2="74" y2="38" stroke="#1E272C" stroke-width="2" />
+</svg>

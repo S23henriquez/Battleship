@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 64" width="192" height="64">
+  <!-- Remates de proa y popa -->
+  <path d="M 172 32 C 176 24, 184 18, 188 16 C 182 28, 182 36, 188 48 C 184 46, 176 40, 172 32 Z" fill="#6E473B" stroke="#1E272C" stroke-width="3" />
+  <!-- Casco de madera más ancho -->
+  <path d="M 12 32 C 20 12, 45 8, 172 16 C 180 24, 180 40, 172 48 C 45 56, 20 52, 12 32 Z" fill="#4A2E2B" stroke="#1E272C" stroke-width="3" stroke-linejoin="round" />
+  <path d="M 20 32 C 28 16, 48 12, 164 18 C 170 24, 170 40, 164 46 C 48 52, 28 48, 20 32 Z" fill="#6E473B" stroke="#1E272C" stroke-width="2" />
+  <!-- Escudos -->
+  <circle cx="45" cy="14" r="6" fill="#F1C40F" stroke="#1E272C" stroke-width="2" />
+  <circle cx="145" cy="14" r="6" fill="#2980B9" stroke="#1E272C" stroke-width="2" />
+  <circle cx="45" cy="50" r="6" fill="#2980B9" stroke="#1E272C" stroke-width="2" />
+  <circle cx="145" cy="50" r="6" fill="#F1C40F" stroke="#1E272C" stroke-width="2" />
+  <!-- Mástil y Vela -->
+  <line x1="95" y1="32" x2="95" y2="10" stroke="#1E272C" stroke-width="3" stroke-linecap="round" />
+  <path d="M 70 14 L 120 14 L 115 26 L 75 26 Z" fill="#C0392B" stroke="#1E272C" stroke-width="2" />
+  <path d="M 85 14 L 95 14 L 92 26 L 83 26 Z" fill="#ECF0F1" />
+  <path d="M 105 14 L 113 14 L 109 26 L 102 26 Z" fill="#ECF0F1" />
+</svg>

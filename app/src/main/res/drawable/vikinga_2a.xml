@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generado a partir de vikinga_2a.svg (sprite creado con Gemini) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="128dp"
+    android:height="64dp"
+    android:viewportWidth="128"
+    android:viewportHeight="64">
+    <path
+        android:pathData="M30,6L45,20"
+        android:strokeColor="#4A2E2B"
+        android:strokeWidth="3"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M75,6L90,20"
+        android:strokeColor="#4A2E2B"
+        android:strokeWidth="3"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M30,58L45,44"
+        android:strokeColor="#4A2E2B"
+        android:strokeWidth="3"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M75,58L90,44"
+        android:strokeColor="#4A2E2B"
+        android:strokeWidth="3"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M 10 32 C 16 14, 40 10, 118 20 C 124 26, 124 38, 118 44 C 40 54, 16 50, 10 32 Z"
+        android:fillColor="#6E473B"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="3"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M 18 32 C 24 18, 42 14, 110 22 C 114 27, 114 37, 110 42 C 42 46, 24 46, 18 32 Z"
+        android:fillColor="#8D5524"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="2" />
+    <path
+        android:pathData="M57,12a7,7 0 1,0 14,0a7,7 0 1,0 -14,0Z"
+        android:fillColor="#2980B9"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="2" />
+    <path
+        android:pathData="M57,52a7,7 0 1,0 14,0a7,7 0 1,0 -14,0Z"
+        android:fillColor="#2980B9"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="2" />
+    <path
+        android:pathData="M62,12a2,2 0 1,0 4,0a2,2 0 1,0 -4,0Z"
+        android:fillColor="#F1C40F" />
+    <path
+        android:pathData="M62,52a2,2 0 1,0 4,0a2,2 0 1,0 -4,0Z"
+        android:fillColor="#F1C40F" />
+</vector>

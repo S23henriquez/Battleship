@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 64" width="192" height="64">
+  <!-- Casco -->
+  <path d="M 10 32 C 16 14, 40 10, 172 16 C 182 22, 186 28, 188 32 C 186 36, 182 42, 172 48 C 40 54, 16 50, 10 32 Z" fill="#5C4033" stroke="#1E272C" stroke-width="3" stroke-linejoin="round" />
+  <path d="M 18 32 C 24 20, 45 16, 164 22 C 172 26, 175 29, 178 32 C 175 35, 172 38, 164 42 C 45 48, 24 44, 18 32 Z" fill="#8D5524" stroke="#1E272C" stroke-width="2" />
+  <!-- Mástiles (2) -->
+  <line x1="75" y1="32" x2="75" y2="12" stroke="#1E272C" stroke-width="3" stroke-linecap="round" />
+  <line x1="130" y1="32" x2="130" y2="14" stroke="#1E272C" stroke-width="3" stroke-linecap="round" />
+  <!-- Velas -->
+  <path d="M 55 16 L 95 16 L 90 26 L 60 26 Z" fill="#F5DEB3" stroke="#1E272C" stroke-width="2" />
+  <path d="M 110 18 L 150 18 L 145 28 L 115 28 Z" fill="#F5DEB3" stroke="#1E272C" stroke-width="2" />
+  <!-- Timón / Detalles de cubierta -->
+  <circle cx="35" cy="32" r="5" fill="#5C4033" stroke="#1E272C" stroke-width="2" />
+</svg>

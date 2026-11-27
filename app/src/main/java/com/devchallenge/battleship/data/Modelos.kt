@@ -11,7 +11,9 @@ data class Sala(
     val host: String,
     @SerialName("n_jugadores") val nJugadores: Int,
     val estado: String,
-    val tamano: Int
+    val tamano: Int,                 // filas del mapa (16)
+    val ancho: Int = 16,             // columnas: 8 con 2 jugadores, 16 con 3 o 4
+    val ganador: String? = null      // uid del ganador cuando estado = "terminada"
 )
 
 /** Fila de la tabla "jugadores". */
@@ -24,8 +26,24 @@ data class Jugador(
     val numero: Int,
     val color: String,
     val flota: String,
-    val eliminado: Boolean = false
+    val eliminado: Boolean = false,
+    @SerialName("orden_turno") val ordenTurno: Int? = null
 )
+
+/** Una casilla de isla del mapa (las islas de 2 casillas son 2 filas). */
+@Serializable
+data class Isla(val x: Int, val y: Int)
+
+/** Zona (cuadrante 8x8) del jugador. Solo se puede leer la propia (RLS). */
+@Serializable
+data class Zona(
+    @SerialName("jugador_id") val jugadorId: String,
+    val cuadrante: Int? = null,
+    val x0: Int, val y0: Int,
+    val x1: Int, val y1: Int
+) {
+    fun contiene(x: Int, y: Int) = x in x0..x1 && y in y0..y1
+}
 
 /** Respuesta de las funciones crear_sala y unirse_sala. */
 @Serializable

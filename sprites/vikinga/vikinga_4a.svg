@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 64" width="256" height="64">
+  <!-- Mascarón de dragón en la proa (derecha) -->
+  <path d="M 230 32 C 235 25, 245 15, 252 14 C 248 24, 246 28, 244 32 C 246 36, 248 40, 252 50 C 245 49, 235 39, 230 32 Z" fill="#6E473B" stroke="#1E272C" stroke-width="3" />
+  <circle cx="246" cy="20" r="2" fill="#F1C40F" />
+  <!-- Popa curvada (izquierda) -->
+  <path d="M 22 32 C 16 20, 8 16, 4 14 C 10 24, 14 28, 16 32 C 14 36, 10 40, 4 50 C 8 48, 16 44, 22 32 Z" fill="#6E473B" stroke="#1E272C" stroke-width="3" />
+  <!-- Casco de madera -->
+  <path d="M 16 32 C 24 14, 50 10, 230 16 C 235 24, 235 40, 230 48 C 50 54, 24 50, 16 32 Z" fill="#4A2E2B" stroke="#1E272C" stroke-width="3" stroke-linejoin="round" />
+  <path d="M 24 32 C 32 18, 55 14, 220 20 C 224 26, 224 38, 220 44 C 55 50, 32 46, 24 32 Z" fill="#6E473B" stroke="#1E272C" stroke-width="2" />
+  <!-- Escudos laterales (Arriba) -->
+  <circle cx="60" cy="14" r="7" fill="#F1C40F" stroke="#1E272C" stroke-width="2" />
+  <circle cx="90" cy="14" r="7" fill="#2980B9" stroke="#1E272C" stroke-width="2" />
+  <circle cx="120" cy="14" r="7" fill="#F1C40F" stroke="#1E272C" stroke-width="2" />
+  <circle cx="150" cy="14" r="7" fill="#2980B9" stroke="#1E272C" stroke-width="2" />
+  <circle cx="180" cy="14" r="7" fill="#F1C40F" stroke="#1E272C" stroke-width="2" />
+  <!-- Escudos laterales (Abajo) -->
+  <circle cx="60" cy="50" r="7" fill="#2980B9" stroke="#1E272C" stroke-width="2" />
+  <circle cx="90" cy="50" r="7" fill="#F1C40F" stroke="#1E272C" stroke-width="2" />
+  <circle cx="120" cy="50" r="7" fill="#2980B9" stroke="#1E272C" stroke-width="2" />
+  <circle cx="150" cy="50" r="7" fill="#F1C40F" stroke="#1E272C" stroke-width="2" />
+  <circle cx="180" cy="50" r="7" fill="#2980B9" stroke="#1E272C" stroke-width="2" />
+  <!-- Mástil y Vela vikinga rayada -->
+  <line x1="125" y1="32" x2="125" y2="10" stroke="#1E272C" stroke-width="3" stroke-linecap="round" />
+  <path d="M 95 12 L 155 12 L 150 26 L 100 26 Z" fill="#C0392B" stroke="#1E272C" stroke-width="2" />
+  <path d="M 110 12 L 122 12 L 118 26 L 108 26 Z" fill="#ECF0F1" />
+  <path d="M 134 12 L 146 12 L 140 26 L 130 26 Z" fill="#ECF0F1" />
+</svg>

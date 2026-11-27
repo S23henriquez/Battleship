@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generado a partir de vikinga_3b.svg (sprite creado con Gemini) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="192dp"
+    android:height="64dp"
+    android:viewportWidth="192"
+    android:viewportHeight="64">
+    <path
+        android:pathData="M50,6L70,22"
+        android:strokeColor="#5C3A21"
+        android:strokeWidth="3"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M90,4L105,22"
+        android:strokeColor="#5C3A21"
+        android:strokeWidth="3"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M130,6L145,22"
+        android:strokeColor="#5C3A21"
+        android:strokeWidth="3"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M50,58L70,42"
+        android:strokeColor="#5C3A21"
+        android:strokeWidth="3"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M90,60L105,42"
+        android:strokeColor="#5C3A21"
+        android:strokeWidth="3"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M130,58L145,42"
+        android:strokeColor="#5C3A21"
+        android:strokeWidth="3"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M 12 32 C 18 14, 40 10, 180 16 C 186 22, 188 28, 190 32 C 188 36, 186 42, 180 48 C 40 54, 18 50, 12 32 Z"
+        android:fillColor="#5C3A21"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="3"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M 20 32 C 26 18, 45 14, 172 20 C 178 25, 180 29, 184 32 C 180 35, 178 39, 172 44 C 45 50, 26 46, 20 32 Z"
+        android:fillColor="#8B5A2B"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="2" />
+    <path
+        android:pathData="M90,16a6,6 0 1,0 12,0a6,6 0 1,0 -12,0Z"
+        android:fillColor="#C0392B"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="2" />
+    <path
+        android:pathData="M90,48a6,6 0 1,0 12,0a6,6 0 1,0 -12,0Z"
+        android:fillColor="#C0392B"
+        android:strokeColor="#1E272C"
+        android:strokeWidth="2" />
+</vector>
