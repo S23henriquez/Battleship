@@ -13,7 +13,9 @@ data class Sala(
     val estado: String,
     val tamano: Int,                 // filas del mapa (16)
     val ancho: Int = 16,             // columnas: 8 con 2 jugadores, 16 con 3 o 4
-    val ganador: String? = null      // uid del ganador cuando estado = "terminada"
+    val ganador: String? = null,     // uid del ganador cuando estado = "terminada"
+    @SerialName("turno_actual") val turnoActual: Int? = null,     // NÚMERO (1-4) del jugador al que le toca
+    @SerialName("turno_inicio") val turnoInicio: String? = null   // cuándo empezó el turno o la colocación
 )
 
 /** Fila de la tabla "jugadores". */
@@ -27,7 +29,21 @@ data class Jugador(
     val color: String,
     val flota: String,
     val eliminado: Boolean = false,
-    @SerialName("orden_turno") val ordenTurno: Int? = null
+    @SerialName("orden_turno") val ordenTurno: Int? = null,
+    val listo: Boolean = false       // ya ha colocado su flota
+)
+
+/** Fila de la tabla "barcos". Solo se pueden leer los propios (y los hundidos de la sala). */
+@Serializable
+data class Barco(
+    val id: String,
+    @SerialName("jugador_id") val jugadorId: String,
+    val tamano: Int,
+    val x: Int,
+    val y: Int,
+    val horizontal: Boolean,
+    val hundido: Boolean = false,
+    val diseno: String = "2a"        // sprite: 4a, 4b, 3a, 3b, 2a o 2b
 )
 
 /** Una casilla de isla del mapa (las islas de 2 casillas son 2 filas). */

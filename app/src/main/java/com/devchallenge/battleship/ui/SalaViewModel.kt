@@ -3,8 +3,12 @@ package com.devchallenge.battleship.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.devchallenge.battleship.data.Barco
+import com.devchallenge.battleship.data.BarcoColocado
 import com.devchallenge.battleship.data.Flota
 import com.devchallenge.battleship.data.Isla
+import com.devchallenge.battleship.data.PiezaFlota
+import com.devchallenge.battleship.data.ReglasColocacion
 import com.devchallenge.battleship.data.Jugador
 import com.devchallenge.battleship.data.Preferencias
 import com.devchallenge.battleship.data.Sala
@@ -29,13 +33,25 @@ data class EstadoUi(
     val ocupado: Boolean = false,
     val error: String? = null,
     val islas: List<Isla> = emptyList(),
-    val miZona: Zona? = null
+    val miZona: Zona? = null,
+    // --- Fase 3: colocación de barcos (estado local hasta pulsar "¡Listo!") ---
+    val bandeja: List<PiezaFlota> = emptyList(),      // barcos por colocar
+    val colocados: List<BarcoColocado> = emptyList(), // barcos ya puestos en el mapa
+    val seleccion: Int? = null,                       // índice del barco elegido en la bandeja
+    val horizontal: Boolean = true,
+    val misBarcos: List<Barco> = emptyList()          // mi flota tal como la guardó el servidor
 ) {
     val soyHost: Boolean get() = sala?.host == miUid
     val salaLlena: Boolean get() = sala != null && jugadores.size == sala.nJugadores
     val yo: Jugador? get() = jugadores.firstOrNull { it.uid == miUid }
     /** Jugadores ordenados por turno (solo tiene sentido cuando la partida ha empezado). */
     val ordenTurnos: List<Jugador> get() = jugadores.filter { it.ordenTurno != null }.sortedBy { it.ordenTurno }
+    val colocando: Boolean get() = sala?.estado == "colocando"
+    val yoListo: Boolean get() = yo?.listo == true
+    val vivos: List<Jugador> get() = jugadores.filter { !it.eliminado }
+    val listos: Int get() = vivos.count { it.listo }
+    /** Jugador al que le toca disparar (fase 4). */
+    val jugadorTurno: Jugador? get() = jugadores.firstOrNull { it.numero == sala?.turnoActual }
 }
 
 class SalaViewModel(app: Application) : AndroidViewModel(app) {
@@ -135,7 +151,10 @@ class SalaViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun irAlInicio() {
         prefs.olvidarSala()
         _estado.update {
-            it.copy(pantalla = Pantalla.INICIO, sala = null, jugadores = emptyList(), islas = emptyList(), miZona = null)
+            it.copy(
+                pantalla = Pantalla.INICIO, sala = null, jugadores = emptyList(), islas = emptyList(), miZona = null,
+                bandeja = emptyList(), colocados = emptyList(), seleccion = null, horizontal = true, misBarcos = emptyList()
+            )
         }
     }
 
@@ -146,6 +165,142 @@ class SalaViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun cerrarError() = _estado.update { it.copy(error = null) }
+
+    // ---------------------------------------------------------------
+    // FASE 3: colocar barcos
+    // ---------------------------------------------------------------
+
+    /** Tocar un barco de la bandeja: se pone en el primer hueco libre de mi zona (luego se arrastra). */
+    fun colocarPieza(indice: Int) {
+        val e = _estado.value
+        val zona = e.miZona ?: return
+        if (!e.colocando || e.yoListo || indice !in e.bandeja.indices) return
+        val pieza = e.bandeja[indice]
+        val hueco = buscarHueco(pieza, e.colocados, zona, e.islas)
+        if (hueco == null) {
+            _estado.update { it.copy(error = "No hay sitio libre para este barco: mueve alguno de los colocados") }
+            return
+        }
+        _estado.update {
+            it.copy(
+                colocados = e.colocados + hueco,
+                bandeja = e.bandeja.filterIndexed { i, _ -> i != indice },
+                error = null
+            )
+        }
+    }
+
+    /** Primer hueco válido recorriendo la zona de arriba a abajo (primero en horizontal). */
+    private fun buscarHueco(pieza: PiezaFlota, colocados: List<BarcoColocado>, zona: Zona, islas: List<Isla>): BarcoColocado? {
+        for (horizontal in listOf(true, false)) {
+            for (y in zona.y0..zona.y1) for (x in zona.x0..zona.x1) {
+                val b = BarcoColocado(pieza.tamano, pieza.diseno, x, y, horizontal)
+                if (ReglasColocacion.motivoNoCabe(b, colocados, zona, islas) == null) return b
+            }
+        }
+        return null
+    }
+
+    /**
+     * Soltar un barco arrastrado en (x, y).
+     * - Si cabe: se queda ahí.
+     * - Si lo has sacado entero de tu zona: vuelve a la bandeja.
+     * - Si no cabe: vuelve a donde estaba y te digo por qué.
+     */
+    fun moverBarco(indice: Int, x: Int, y: Int) {
+        val e = _estado.value
+        val zona = e.miZona ?: return
+        if (!e.colocando || e.yoListo || indice !in e.colocados.indices) return
+        val barco = e.colocados[indice]
+        val candidato = barco.copy(x = x, y = y)
+        val otros = e.colocados.filterIndexed { i, _ -> i != indice }
+        val motivo = ReglasColocacion.motivoNoCabe(candidato, otros, zona, e.islas)
+        when {
+            motivo == null -> _estado.update {
+                it.copy(colocados = e.colocados.mapIndexed { i, b -> if (i == indice) candidato else b }, error = null)
+            }
+            candidato.celdas().none { (cx, cy) -> zona.contiene(cx, cy) } -> _estado.update {
+                it.copy(colocados = otros, bandeja = e.bandeja + barco.pieza, error = null)
+            }
+            else -> _estado.update { it.copy(error = motivo) }
+        }
+    }
+
+    /** Tocar un barco colocado: gira entre horizontal y vertical (si cabe girado). */
+    fun tocarCasilla(x: Int, y: Int) {
+        val e = _estado.value
+        val zona = e.miZona ?: return
+        if (!e.colocando || e.yoListo) return
+        val indice = e.colocados.indexOfFirst { it.ocupa(x, y) }
+        if (indice < 0) return
+        val barco = e.colocados[indice]
+        val girado = barco.copy(horizontal = !barco.horizontal)
+        val otros = e.colocados.filterIndexed { i, _ -> i != indice }
+        val motivo = ReglasColocacion.motivoNoCabe(girado, otros, zona, e.islas)
+        if (motivo == null) {
+            _estado.update { it.copy(colocados = e.colocados.mapIndexed { i, b -> if (i == indice) girado else b }, error = null) }
+        } else {
+            _estado.update { it.copy(error = "No cabe girado aquí: $motivo") }
+        }
+    }
+
+    /** Para dibujar la sombra verde/roja mientras se arrastra (mismas reglas que al soltar). */
+    fun cabeEn(indice: Int, candidato: BarcoColocado): Boolean {
+        val e = _estado.value
+        val zona = e.miZona ?: return false
+        val otros = e.colocados.filterIndexed { i, _ -> i != indice }
+        return ReglasColocacion.motivoNoCabe(candidato, otros, zona, e.islas) == null
+    }
+
+    fun colocarAleatorio() {
+        val e = _estado.value
+        val zona = e.miZona ?: return
+        val piezas = e.bandeja + e.colocados.map { it.pieza }
+        val resultado = ReglasColocacion.aleatorio(piezas, zona, e.islas)
+        if (resultado == null) {
+            _estado.update { it.copy(error = "No se ha podido colocar al azar, prueba otra vez") }
+        } else {
+            _estado.update { it.copy(colocados = resultado, bandeja = emptyList(), seleccion = null, error = null) }
+        }
+    }
+
+    fun quitarTodos() = _estado.update {
+        it.copy(bandeja = it.bandeja + it.colocados.map { b -> b.pieza }, colocados = emptyList(), error = null)
+    }
+
+    /** "¡Listo!": se envía la flota al servidor, que la vuelve a comprobar. */
+    fun confirmarFlota() {
+        val e = _estado.value
+        val sala = e.sala ?: return
+        if (e.colocados.size != 4) {
+            _estado.update { it.copy(error = "Coloca los 4 barcos antes de continuar") }
+            return
+        }
+        viewModelScope.launch {
+            ejecutar {
+                repo.colocarFlota(sala.id, e.colocados)
+                recargar(sala.id)
+            }
+        }
+    }
+
+    private var cerrando = false
+
+    /** El temporizador llegó a 0. El servidor comprueba con SU reloj si de verdad han pasado 60 s. */
+    fun tiempoAgotado() {
+        val sala = _estado.value.sala ?: return
+        if (cerrando || !_estado.value.colocando) return
+        cerrando = true
+        viewModelScope.launch {
+            try {
+                repo.cerrarColocacion(sala.id)
+            } catch (_: Exception) {
+                // Si falla, el temporizador lo volverá a intentar en unos segundos
+            } finally {
+                cerrando = false
+            }
+        }
+    }
 
     // ---------------------------------------------------------------
 
@@ -180,13 +335,25 @@ class SalaViewModel(app: Application) : AndroidViewModel(app) {
             miZona = repo.obtenerMiZona(yo.id)
         }
 
+        // Cuando ya he colocado (o el servidor lo hizo por mí), leo mi flota guardada
+        var misBarcos = _estado.value.misBarcos
+        if (enPartida && yo != null && yo.listo && misBarcos.isEmpty()) {
+            misBarcos = repo.obtenerMisBarcos(yo.id)
+        }
+
         _estado.update { e ->
+            // Al entrar en la fase de colocación, preparo la bandeja con mi flota (una sola vez)
+            val prepararBandeja = sala.estado == "colocando" && yo != null && !yo.listo &&
+                e.bandeja.isEmpty() && e.colocados.isEmpty()
             e.copy(
                 sala = sala,
                 jugadores = jugadores,
                 flota = yo?.flota?.let { Flota.desdeId(it) } ?: e.flota,
                 islas = if (enPartida) islas else emptyList(),
                 miZona = if (enPartida) miZona else null,
+                misBarcos = if (enPartida) misBarcos else emptyList(),
+                bandeja = if (prepararBandeja) ReglasColocacion.flotaInicial() else e.bandeja,
+                seleccion = if (prepararBandeja) 0 else e.seleccion,
                 pantalla = if (enPartida) Pantalla.MAPA else Pantalla.SALA_ESPERA
             )
         }
@@ -221,6 +388,13 @@ class SalaViewModel(app: Application) : AndroidViewModel(app) {
             "La partida ya ha empezado",
             "La sala todavía no está llena",
             "Solo el anfitrión puede empezar la partida",
+            "Ahora no se pueden colocar barcos",
+            "Tu flota ya está colocada",
+            "El barco se sale de tu zona",
+            "No se puede poner un barco encima de una isla",
+            "Ese sitio ya lo ocupa otro barco",
+            "La flota tiene que ser de 4 barcos: 4, 3, 2 y 2 casillas",
+            "No estás jugando en esta sala",
             "No hay sesión"
         )
         return conocidos.firstOrNull { texto.contains(it) } ?: "Error: $texto"

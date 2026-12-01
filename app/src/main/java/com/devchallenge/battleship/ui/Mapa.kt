@@ -1,6 +1,16 @@
 package com.devchallenge.battleship.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.drag
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -9,7 +19,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -17,7 +29,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -28,6 +42,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -37,8 +58,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.devchallenge.battleship.data.BarcoColocado
 import com.devchallenge.battleship.data.Isla
+import com.devchallenge.battleship.data.PiezaFlota
 import com.devchallenge.battleship.data.Zona
+import com.devchallenge.battleship.data.comoColocado
+import com.devchallenge.battleship.data.instanteMillis
+import kotlinx.coroutines.delay
+
+/** Tiempo para colocar los barcos (tiene que coincidir con cerrar_colocacion en el SQL). */
+const val SEGUNDOS_COLOCACION = 180
 
 /** Filas del mapa (siempre 16). Las columnas son 8 (2 jugadores) o 16 (3-4 jugadores). */
 const val FILAS_MAPA = 16
@@ -57,7 +86,7 @@ fun describirZona(z: Zona): String =
     "columnas ${letraColumna(z.x0)} a ${letraColumna(z.x1)}, filas ${numeroFila(z.y0)} a ${numeroFila(z.y1)}"
 
 // ---------------------------------------------------------------
-// PANTALLA DEL MAPA (fase 2: solo se muestra; los barcos llegan en la fase 3)
+// PANTALLA DEL MAPA: colocación de barcos (fase 3) y estado de la partida
 // ---------------------------------------------------------------
 
 @Composable
@@ -86,21 +115,41 @@ fun PantallaMapa(estado: EstadoUi, vm: SalaViewModel) {
                 )
                 Text(
                     if (estado.sala?.nJugadores == 2)
-                        "Aquí colocarás tus barcos. Tu rival está en la otra mitad del mapa: ¡encuentra sus barcos antes de que encuentre los tuyos!"
+                        "Tu rival está en la otra mitad del mapa: ¡encuentra sus barcos antes de que encuentre los tuyos!"
                     else
-                        "Aquí colocarás tus barcos. Los demás no saben dónde está tu zona… ni cuáles son mar abierto.",
+                        "Los demás no saben dónde está tu zona… ni cuáles son mar abierto.",
                     color = Tinta
                 )
+                if (estado.colocando && !estado.yoListo) {
+                    Temporizador(estado.sala?.turnoInicio, SEGUNDOS_COLOCACION, vm::tiempoAgotado)
+                    Text(
+                        "Toca un barco de la bandeja (abajo) para ponerlo en tu zona. " +
+                            "Arrástralo para moverlo: sombra verde = cabe, roja = no cabe. " +
+                            "Tócalo para girarlo (horizontal o vertical). Sácalo de tu zona para devolverlo a la bandeja. " +
+                            "Pueden ir pegados, pero no encima de otro barco ni de una isla.",
+                        color = Tinta, fontSize = 14.sp
+                    )
+                }
             }
 
             TarjetaCartoon {
+                val colocandoYo = estado.colocando && !estado.yoListo
                 Tablero(
                     islas = estado.islas,
                     miZona = estado.miZona,
                     miColor = miColor,
-                    columnas = estado.sala?.ancho ?: 16
+                    columnas = estado.sala?.ancho ?: 16,
+                    barcos = if (colocandoYo) estado.colocados else estado.misBarcos.map { it.comoColocado() },
+                    flota = estado.flota.id,
+                    onTocar = if (colocandoYo) vm::tocarCasilla else null,
+                    onSoltar = if (colocandoYo) vm::moverBarco else null,
+                    cabe = vm::cabeEn
                 )
                 LeyendaMapa(miColor)
+            }
+
+            if (estado.colocando && !estado.yoListo) {
+                PanelColocacion(estado, vm)
             }
 
             TarjetaCartoon {
@@ -155,16 +204,131 @@ fun PantallaMapa(estado: EstadoUi, vm: SalaViewModel) {
                 }
                 // Partida en marcha
                 else -> {
-                    Text(
-                        "Fase 3: aquí aparecerá la colocación de barcos",
-                        color = Color.White, textAlign = TextAlign.Center
-                    )
+                    if (estado.colocando && estado.yoListo) {
+                        TarjetaCartoon(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+                            Text("¡Flota lista!", fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, color = Tinta)
+                            Text("Esperando a los demás: ${estado.listos} de ${estado.vivos.size} listos", color = Tinta)
+                            Temporizador(estado.sala?.turnoInicio, SEGUNDOS_COLOCACION, vm::tiempoAgotado)
+                        }
+                    }
+                    if (estado.sala?.estado == "jugando") {
+                        val turno = estado.jugadorTurno
+                        TarjetaCartoon(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+                            Text("⚔ ¡Empieza la batalla!", fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, color = Tinta)
+                            Text(
+                                when {
+                                    turno == null -> ""
+                                    turno.uid == estado.miUid -> "Te toca disparar (los disparos llegan en la fase 4)"
+                                    else -> "Turno de ${turno.nickname}"
+                                },
+                                color = Tinta
+                            )
+                        }
+                    }
                     BotonAbandonar(onConfirmar = vm::salirSala, ocupado = estado.ocupado)
                 }
             }
 
             MensajeError(estado.error, vm::cerrarError)
         }
+    }
+}
+
+// ---------------------------------------------------------------
+// FASE 3: temporizador y panel de colocación
+// ---------------------------------------------------------------
+
+/** Cuenta atrás calculada desde turno_inicio del servidor. Al llegar a 0 avisa (y reintenta cada 3 s). */
+@Composable
+fun Temporizador(turnoInicio: String?, duracion: Int, onAgotado: () -> Unit) {
+    var restantes by remember(turnoInicio) { mutableIntStateOf(duracion) }
+    LaunchedEffect(turnoInicio) {
+        val inicio = turnoInicio?.let { instanteMillis(it) } ?: System.currentTimeMillis()
+        while (true) {
+            restantes = (duracion - (System.currentTimeMillis() - inicio) / 1000).toInt().coerceIn(0, duracion)
+            if (restantes == 0) {
+                onAgotado()
+                delay(3000)
+            } else {
+                delay(500)
+            }
+        }
+    }
+    val urgente = restantes <= 10
+    Text(
+        "⏱ %d:%02d".format(restantes / 60, restantes % 60),
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = 22.sp,
+        color = if (urgente) Color(0xFFC1121F) else Tinta,
+        modifier = Modifier.semantics {
+            contentDescription = if (restantes >= 60) "Quedan ${restantes / 60} minutos y ${restantes % 60} segundos"
+            else "Quedan $restantes segundos"
+        }
+    )
+}
+
+@Composable
+fun PanelColocacion(estado: EstadoUi, vm: SalaViewModel) {
+    TarjetaCartoon {
+        Text(
+            if (estado.bandeja.isEmpty()) "¡Todos colocados!" else "Tus barcos por colocar",
+            fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Tinta,
+            modifier = Modifier.semantics { heading() }
+        )
+
+        estado.bandeja.forEachIndexed { i, pieza ->
+            PiezaBandeja(
+                pieza = pieza,
+                flota = estado.flota.id,
+                seleccionada = false,
+                onClick = { vm.colocarPieza(i) }
+            )
+        }
+
+        OutlinedButton(
+            onClick = vm::colocarAleatorio,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+        ) { Text("🎲 Colocar todos al azar", color = Tinta) }
+        if (estado.colocados.isNotEmpty()) {
+            OutlinedButton(
+                onClick = vm::quitarTodos,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            ) { Text("Quitar todos", color = Tinta) }
+        }
+        BotonCartoon(
+            "¡Listo!",
+            vm::confirmarFlota,
+            enabled = estado.colocados.size == 4 && !estado.ocupado,
+            color = Color(0xFF7BD389)
+        )
+    }
+}
+
+/** Un barco de la bandeja: se ve el sprite real de tu flota. */
+@Composable
+fun PiezaBandeja(pieza: PiezaFlota, flota: String, seleccionada: Boolean, onClick: () -> Unit) {
+    val forma = RoundedCornerShape(12.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .background(if (seleccionada) Color(0xFFFFE8A3) else Color.Transparent, forma)
+            .border(if (seleccionada) 3.dp else 1.dp, if (seleccionada) Tinta else Tinta.copy(alpha = 0.3f), forma)
+            .clickable(onClick = onClick)
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                contentDescription = "Barco de ${pieza.tamano} casillas. Toca para ponerlo en el mapa"
+            }
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Image(
+            painter = painterResource(spriteBarco(flota, pieza.diseno)),
+            contentDescription = null,
+            modifier = Modifier.width((pieza.tamano * 28).dp).heightIn(max = 28.dp)
+        )
+        Spacer(Modifier.size(12.dp))
+        Text("${pieza.tamano} casillas  ➜ al mapa", color = Tinta, fontWeight = if (seleccionada) FontWeight.Bold else FontWeight.Normal)
     }
 }
 
@@ -205,7 +369,23 @@ fun BotonAbandonar(onConfirmar: () -> Unit, ocupado: Boolean) {
 // ---------------------------------------------------------------
 
 @Composable
-fun Tablero(islas: List<Isla>, miZona: Zona?, miColor: Color, columnas: Int) {
+fun Tablero(
+    islas: List<Isla>,
+    miZona: Zona?,
+    miColor: Color,
+    columnas: Int,
+    barcos: List<BarcoColocado> = emptyList(),
+    flota: String = "pirata",
+    onTocar: ((Int, Int) -> Unit)? = null,
+    onSoltar: ((Int, Int, Int) -> Unit)? = null,          // (índice del barco, x, y)
+    cabe: (Int, BarcoColocado) -> Boolean = { _, _ -> true }
+) {
+    // Barco que se está arrastrando: índice y casilla donde quedaría si lo soltaras ahora
+    var arrastre by remember { mutableStateOf<Triple<Int, Int, Int>?>(null) }
+
+    // Los sprites se cargan aquí (fuera del Canvas), uno por barco
+    val pinturas = barcos.map { painterResource(spriteBarco(flota, it.diseno)) }
+
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         // Columnas + 1 para los números de fila. Con 8 columnas las casillas salen más grandes,
         // pero las limitamos para que el mapa no sea larguísimo.
@@ -215,6 +395,7 @@ fun Tablero(islas: List<Isla>, miZona: Zona?, miColor: Color, columnas: Int) {
         val descripcion = buildString {
             append("Mapa de $columnas columnas por $FILAS_MAPA filas con ${contarIslas(islas)} islas.")
             if (miZona != null) append(" Tu zona: ${describirZona(miZona)}.")
+            if (barcos.isNotEmpty()) append(" Tienes ${barcos.size} barcos colocados.")
         }
 
         Column {
@@ -236,9 +417,55 @@ fun Tablero(islas: List<Isla>, miZona: Zona?, miColor: Color, columnas: Int) {
                         }
                     }
                 }
+                val toques = if (onTocar != null) {
+                    Modifier.pointerInput(columnas, onTocar) {
+                        detectTapGestures { punto ->
+                            val c = size.width.toFloat() / columnas
+                            val x = (punto.x / c).toInt()
+                            val y = (punto.y / c).toInt()
+                            if (x in 0 until columnas && y in 0 until FILAS_MAPA) onTocar(x, y)
+                        }
+                    }
+                } else Modifier
+                // Arrastrar: solo empieza si el dedo baja ENCIMA de un barco; si no, la pantalla se desplaza normal
+                val arrastrar = if (onSoltar != null) {
+                    Modifier.pointerInput(columnas, barcos) {
+                        awaitEachGesture {
+                            val abajo = awaitFirstDown(requireUnconsumed = false)
+                            val c = size.width.toFloat() / columnas
+                            val cx = (abajo.position.x / c).toInt()
+                            val cy = (abajo.position.y / c).toInt()
+                            val indice = barcos.indexOfFirst { it.ocupa(cx, cy) }
+                            if (indice < 0) return@awaitEachGesture
+                            val barco = barcos[indice]
+                            // Por qué casilla del barco lo he agarrado (para que no "salte" al moverlo)
+                            val agarreX = cx - barco.x
+                            val agarreY = cy - barco.y
+                            // Si no supera el umbral de movimiento, es un toque (lo gestiona detectTapGestures)
+                            val inicio = awaitTouchSlopOrCancellation(abajo.id) { cambio, _ -> cambio.consume() }
+                                ?: return@awaitEachGesture
+                            // El barco se dibuja un poco por encima del dedo para que el dedo no lo tape
+                            fun destino(p: Offset): Triple<Int, Int, Int> = Triple(
+                                indice,
+                                kotlin.math.floor(p.x / c).toInt() - agarreX,
+                                kotlin.math.floor((p.y - c * 0.8f) / c).toInt() - agarreY
+                            )
+                            arrastre = destino(inicio.position)
+                            val terminado = drag(inicio.id) { cambio ->
+                                cambio.consume()
+                                arrastre = destino(cambio.position)
+                            }
+                            val final = arrastre
+                            arrastre = null
+                            if (terminado && final != null) onSoltar(final.first, final.second, final.third)
+                        }
+                    }
+                } else Modifier
                 Canvas(
                     Modifier
                         .size(width = casilla * columnas, height = casilla * FILAS_MAPA)
+                        .then(arrastrar)
+                        .then(toques)
                         .semantics { contentDescription = descripcion }
                 ) {
                     val c = size.width / columnas
@@ -271,6 +498,43 @@ fun Tablero(islas: List<Isla>, miZona: Zona?, miColor: Color, columnas: Int) {
                         drawRoundRect(BordeIsla, topLeft = tl, size = s, cornerRadius = CornerRadius(c * 0.3f),
                             style = Stroke(width = c * 0.08f))
                         drawCircle(Palmera, radius = c * 0.18f, center = Offset(isla.x * c + c * 0.62f, isla.y * c + c * 0.38f))
+                    }
+
+                    // Barcos: el sprite se dibuja en horizontal; los verticales se giran 90°
+                    fun dibujarBarco(i: Int, b: BarcoColocado, alfa: Float) {
+                        val largo = Size(b.tamano * c, c)
+                        translate(left = b.x * c, top = b.y * c) {
+                            if (b.horizontal) {
+                                with(pinturas[i]) { draw(largo, alpha = alfa) }
+                            } else {
+                                translate(left = c) {
+                                    rotate(90f, pivot = Offset.Zero) {
+                                        with(pinturas[i]) { draw(largo, alpha = alfa) }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    val enArrastre = arrastre
+                    barcos.forEachIndexed { i, b ->
+                        // El que se arrastra se queda medio transparente en su sitio original
+                        dibujarBarco(i, b, if (enArrastre?.first == i) 0.3f else 1f)
+                    }
+                    // Sombra: verde si cabe, roja si no; encima, el barco donde quedaría
+                    if (enArrastre != null && enArrastre.first in barcos.indices) {
+                        val (i, ax, ay) = enArrastre
+                        val candidato = barcos[i].copy(x = ax, y = ay)
+                        val ok = cabe(i, candidato)
+                        val sombra = if (ok) Color(0xFF2ECC71) else Color(0xFFE74C3C)
+                        candidato.celdas().forEach { (x, y) ->
+                            drawRoundRect(
+                                sombra.copy(alpha = 0.45f),
+                                topLeft = Offset(x * c, y * c),
+                                size = Size(c, c),
+                                cornerRadius = CornerRadius(c * 0.2f)
+                            )
+                        }
+                        dibujarBarco(i, candidato, 0.85f)
                     }
 
                     // Borde exterior grueso

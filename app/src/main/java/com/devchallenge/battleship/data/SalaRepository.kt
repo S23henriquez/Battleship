@@ -11,6 +11,7 @@ import io.github.jan.supabase.realtime.postgresChangeFlow
 import io.github.jan.supabase.realtime.realtime
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.merge
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -74,6 +75,35 @@ class SalaRepository {
         supabase.from("jugador_zonas").select {
             filter { eq("jugador_id", jugadorId) }
         }.decodeList<Zona>().firstOrNull()
+
+    /** Envía la flota colocada. El servidor la valida (zona, islas, que no se toquen) y te marca como listo. */
+    suspend fun colocarFlota(salaId: String, barcos: List<BarcoColocado>) {
+        supabase.postgrest.rpc("colocar_flota", buildJsonObject {
+            put("p_sala", salaId)
+            put("p_barcos", buildJsonArray {
+                barcos.forEach { b ->
+                    add(buildJsonObject {
+                        put("tamano", b.tamano)
+                        put("x", b.x)
+                        put("y", b.y)
+                        put("horizontal", b.horizontal)
+                        put("diseno", b.diseno)
+                    })
+                }
+            })
+        })
+    }
+
+    /** Se acabaron los 60 s: el servidor coloca al azar la flota de quien no haya terminado. */
+    suspend fun cerrarColocacion(salaId: String) {
+        supabase.postgrest.rpc("cerrar_colocacion", buildJsonObject { put("p_sala", salaId) })
+    }
+
+    /** Mis barcos (el RLS no deja leer los de los demás mientras no estén hundidos). */
+    suspend fun obtenerMisBarcos(jugadorId: String): List<Barco> =
+        supabase.from("barcos").select {
+            filter { eq("jugador_id", jugadorId) }
+        }.decodeList<Barco>()
 
     /** Devuelve null si la sala ya no existe o el jugador no está en ella (el RLS la oculta). */
     suspend fun obtenerSala(salaId: String): Sala? =
