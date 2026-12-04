@@ -30,7 +30,8 @@ data class Jugador(
     val flota: String,
     val eliminado: Boolean = false,
     @SerialName("orden_turno") val ordenTurno: Int? = null,
-    val listo: Boolean = false       // ya ha colocado su flota
+    val listo: Boolean = false,      // ya ha colocado su flota
+    @SerialName("turnos_saltados") val turnosSaltados: Int = 0   // turnos seguidos sin disparar (3 = eliminado)
 )
 
 /** Fila de la tabla "barcos". Solo se pueden leer los propios (y los hundidos de la sala). */
@@ -44,6 +45,27 @@ data class Barco(
     val horizontal: Boolean,
     val hundido: Boolean = false,
     val diseno: String = "2a"        // sprite: 4a, 4b, 3a, 3b, 2a o 2b
+)
+
+/** Fila de la tabla "disparos". Todos los de la sala ven todos los disparos. */
+@Serializable
+data class Disparo(
+    val id: String,
+    @SerialName("jugador_id") val jugadorId: String,
+    val x: Int,
+    val y: Int,
+    val resultado: String,           // "agua", "tocado" o "hundido"
+    val creado: String
+)
+
+/** Lo que devuelve la función disparar del servidor. */
+@Serializable
+data class ResultadoDisparo(
+    val resultado: String,
+    val tamano: Int? = null,         // solo si es "hundido"
+    val dueno: String? = null,       // nickname del dueño, solo si es "hundido"
+    val eliminado: String? = null,   // nickname del jugador eliminado con este disparo
+    val terminada: Boolean = false
 )
 
 /** Una casilla de isla del mapa (las islas de 2 casillas son 2 filas). */

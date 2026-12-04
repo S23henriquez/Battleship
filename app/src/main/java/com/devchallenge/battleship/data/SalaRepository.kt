@@ -94,7 +94,7 @@ class SalaRepository {
         })
     }
 
-    /** Se acabaron los 60 s: el servidor coloca al azar la flota de quien no haya terminado. */
+    /** Se acabaron los 3 minutos: el servidor coloca al azar la flota de quien no haya terminado. */
     suspend fun cerrarColocacion(salaId: String) {
         supabase.postgrest.rpc("cerrar_colocacion", buildJsonObject { put("p_sala", salaId) })
     }
@@ -103,6 +103,38 @@ class SalaRepository {
     suspend fun obtenerMisBarcos(jugadorId: String): List<Barco> =
         supabase.from("barcos").select {
             filter { eq("jugador_id", jugadorId) }
+        }.decodeList<Barco>()
+
+    // ---------------------------------------------------------------
+    // FASE 4: turnos y disparos
+    // ---------------------------------------------------------------
+
+    /** Dispara a (x, y). El servidor comprueba el turno y la casilla, y devuelve qué ha pasado. */
+    suspend fun disparar(salaId: String, x: Int, y: Int): ResultadoDisparo =
+        supabase.postgrest.rpc("disparar", buildJsonObject {
+            put("p_sala", salaId)
+            put("p_x", x)
+            put("p_y", y)
+        }).decodeAs()
+
+    /** La cuenta atrás llegó a 0. El servidor solo pasa el turno si de verdad han pasado 20 s. */
+    suspend fun saltarTurno(salaId: String) {
+        supabase.postgrest.rpc("saltar_turno", buildJsonObject { put("p_sala", salaId) })
+    }
+
+    /** Todos los disparos de la sala, del más antiguo al más reciente. */
+    suspend fun obtenerDisparos(salaId: String): List<Disparo> =
+        supabase.from("disparos").select {
+            filter { eq("sala_id", salaId) }
+        }.decodeList<Disparo>().sortedBy { it.creado }
+
+    /**
+     * Los barcos que puedo ver en la sala: los míos (hundidos o no) y los HUNDIDOS de los demás.
+     * Pedimos todos los de la sala; el RLS del servidor se encarga de no darnos el resto.
+     */
+    suspend fun obtenerBarcosVisibles(salaId: String): List<Barco> =
+        supabase.from("barcos").select {
+            filter { eq("sala_id", salaId) }
         }.decodeList<Barco>()
 
     /** Devuelve null si la sala ya no existe o el jugador no está en ella (el RLS la oculta). */
@@ -117,7 +149,7 @@ class SalaRepository {
         }.decodeList<Jugador>().sortedBy { it.numero }
 
     /**
-     * Se suscribe a los cambios de la sala y de sus jugadores.
+     * Se suscribe a los cambios de la sala, de sus jugadores y de los disparos.
      * Emite un aviso cada vez que algo cambia; el ViewModel vuelve a leer los datos.
      * (Releer es más simple y robusto que aplicar cada cambio a mano.)
      */
@@ -132,9 +164,13 @@ class SalaRepository {
             table = "salas"
             filter("id", FilterOperator.EQ, salaId)
         }
+        val cambiosDisparos = nuevoCanal.postgresChangeFlow<PostgresAction>(schema = "public") {
+            table = "disparos"
+            filter("sala_id", FilterOperator.EQ, salaId)
+        }
         nuevoCanal.subscribe()
         canal = nuevoCanal
-        return merge(cambiosJugadores, cambiosSala)
+        return merge(cambiosJugadores, cambiosSala, cambiosDisparos)
     }
 
     suspend fun dejarDeEscuchar() {

@@ -5,6 +5,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.devchallenge.battleship.data.Barco
 import com.devchallenge.battleship.data.BarcoColocado
+import com.devchallenge.battleship.data.Disparo
+import com.devchallenge.battleship.data.ReglasDisparo
 import com.devchallenge.battleship.data.Flota
 import com.devchallenge.battleship.data.Isla
 import com.devchallenge.battleship.data.PiezaFlota
@@ -19,6 +21,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** Pantallas del juego. La navegación es por estado: más simple que Navigation Compose. */
 enum class Pantalla { CARGANDO, INICIO, SALA_ESPERA, MAPA }
@@ -39,7 +43,12 @@ data class EstadoUi(
     val colocados: List<BarcoColocado> = emptyList(), // barcos ya puestos en el mapa
     val seleccion: Int? = null,                       // índice del barco elegido en la bandeja
     val horizontal: Boolean = true,
-    val misBarcos: List<Barco> = emptyList()          // mi flota tal como la guardó el servidor
+    val misBarcos: List<Barco> = emptyList(),         // mi flota tal como la guardó el servidor
+    // --- Fase 4: turnos y disparos ---
+    val disparos: List<Disparo> = emptyList(),        // todos los de la sala, del más antiguo al más nuevo
+    val hundidosAjenos: List<Barco> = emptyList(),    // barcos hundidos de los demás (visibles para todos)
+    val disparando: Boolean = false,
+    val aviso: String? = null                         // mensaje corto (Toast) al tocar una casilla que no vale
 ) {
     val soyHost: Boolean get() = sala?.host == miUid
     val salaLlena: Boolean get() = sala != null && jugadores.size == sala.nJugadores
@@ -52,6 +61,10 @@ data class EstadoUi(
     val listos: Int get() = vivos.count { it.listo }
     /** Jugador al que le toca disparar (fase 4). */
     val jugadorTurno: Jugador? get() = jugadores.firstOrNull { it.numero == sala?.turnoActual }
+    val jugando: Boolean get() = sala?.estado == "jugando"
+    val esMiTurno: Boolean get() = jugando && yo?.eliminado == false && jugadorTurno?.uid == miUid
+    /** Todos los barcos que puedo ver: los míos y los hundidos de los demás. */
+    val barcosVisibles: List<Barco> get() = misBarcos + hundidosAjenos
 }
 
 class SalaViewModel(app: Application) : AndroidViewModel(app) {
@@ -63,6 +76,10 @@ class SalaViewModel(app: Application) : AndroidViewModel(app) {
     val estado: StateFlow<EstadoUi> = _estado
 
     private var escucha: Job? = null
+
+    /** Evita que dos recargas a la vez se pisen (la más vieja podría llegar la última).
+     *  Va aquí arriba, antes del init, porque el init ya puede llamar a recargar(). */
+    private val mutexRecarga = Mutex()
 
     init {
         viewModelScope.launch {
@@ -153,7 +170,8 @@ class SalaViewModel(app: Application) : AndroidViewModel(app) {
         _estado.update {
             it.copy(
                 pantalla = Pantalla.INICIO, sala = null, jugadores = emptyList(), islas = emptyList(), miZona = null,
-                bandeja = emptyList(), colocados = emptyList(), seleccion = null, horizontal = true, misBarcos = emptyList()
+                bandeja = emptyList(), colocados = emptyList(), seleccion = null, horizontal = true, misBarcos = emptyList(),
+                disparos = emptyList(), hundidosAjenos = emptyList(), disparando = false, aviso = null
             )
         }
     }
@@ -286,7 +304,7 @@ class SalaViewModel(app: Application) : AndroidViewModel(app) {
 
     private var cerrando = false
 
-    /** El temporizador llegó a 0. El servidor comprueba con SU reloj si de verdad han pasado 60 s. */
+    /** El temporizador llegó a 0. El servidor comprueba con SU reloj si de verdad han pasado 3 minutos. */
     fun tiempoAgotado() {
         val sala = _estado.value.sala ?: return
         if (cerrando || !_estado.value.colocando) return
@@ -303,6 +321,65 @@ class SalaViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // ---------------------------------------------------------------
+    // FASE 4: turnos y disparos
+    // ---------------------------------------------------------------
+
+    /**
+     * Tocar una casilla del mapa durante la partida = disparar.
+     * Antes de llamar al servidor comprobamos lo evidente (tu zona, islas, casilla repetida)
+     * para responder al momento; el servidor lo vuelve a comprobar todo.
+     */
+    fun disparar(x: Int, y: Int) {
+        val e = _estado.value
+        val sala = e.sala ?: return
+        if (e.disparando) return
+        if (!e.esMiTurno) {
+            val turno = e.jugadorTurno
+            _estado.update { it.copy(aviso = if (turno != null) "No es tu turno: le toca a ${turno.nickname}" else "No es tu turno") }
+            return
+        }
+        val motivo = ReglasDisparo.motivoNoDisparo(
+            x, y, sala.ancho, sala.tamano, e.miZona, e.islas, e.disparos, e.hundidosAjenos
+        )
+        if (motivo != null) {
+            _estado.update { it.copy(aviso = motivo) }
+            return
+        }
+        _estado.update { it.copy(disparando = true, aviso = null) }
+        viewModelScope.launch {
+            try {
+                repo.disparar(sala.id, x, y)
+                recargar(sala.id)            // no esperamos al aviso de Realtime para verlo
+            } catch (ex: Exception) {
+                _estado.update { it.copy(aviso = mensajeLegible(ex)) }
+            } finally {
+                _estado.update { it.copy(disparando = false) }
+            }
+        }
+    }
+
+    private var saltando = false
+
+    /** La cuenta atrás del turno llegó a 0. El servidor decide con SU reloj si han pasado 20 s. */
+    fun turnoAgotado() {
+        val sala = _estado.value.sala ?: return
+        if (saltando || !_estado.value.jugando) return
+        saltando = true
+        viewModelScope.launch {
+            try {
+                repo.saltarTurno(sala.id)
+            } catch (_: Exception) {
+                // Si falla, el temporizador lo vuelve a intentar en unos segundos
+            } finally {
+                saltando = false
+            }
+        }
+    }
+
+    /** El Toast ya se ha mostrado. */
+    fun avisoMostrado() = _estado.update { it.copy(aviso = null) }
+
+    // ---------------------------------------------------------------
 
     private suspend fun entrarEnSala(salaId: String) {
         prefs.guardarSala(salaId)
@@ -315,7 +392,9 @@ class SalaViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private suspend fun recargar(salaId: String) {
+    private suspend fun recargar(salaId: String) = mutexRecarga.withLock { recargarSinBloqueo(salaId) }
+
+    private suspend fun recargarSinBloqueo(salaId: String) {
         val sala = repo.obtenerSala(salaId)
         if (sala == null) {
             // La sala ya no existe o nos han sacado
@@ -337,7 +416,17 @@ class SalaViewModel(app: Application) : AndroidViewModel(app) {
 
         // Cuando ya he colocado (o el servidor lo hizo por mí), leo mi flota guardada
         var misBarcos = _estado.value.misBarcos
-        if (enPartida && yo != null && yo.listo && misBarcos.isEmpty()) {
+        var hundidosAjenos = _estado.value.hundidosAjenos
+        var disparos = _estado.value.disparos
+        val combatiendo = sala.estado == "jugando" || sala.estado == "terminada"
+        if (combatiendo && yo != null) {
+            // Durante la batalla mis barcos cambian (se hunden) y aparecen los hundidos de los demás:
+            // se leen en cada cambio. El RLS solo devuelve los míos y los hundidos ajenos.
+            val visibles = repo.obtenerBarcosVisibles(salaId)
+            misBarcos = visibles.filter { it.jugadorId == yo.id }
+            hundidosAjenos = visibles.filter { it.jugadorId != yo.id && it.hundido }
+            disparos = repo.obtenerDisparos(salaId)
+        } else if (enPartida && yo != null && yo.listo && misBarcos.isEmpty()) {
             misBarcos = repo.obtenerMisBarcos(yo.id)
         }
 
@@ -352,6 +441,8 @@ class SalaViewModel(app: Application) : AndroidViewModel(app) {
                 islas = if (enPartida) islas else emptyList(),
                 miZona = if (enPartida) miZona else null,
                 misBarcos = if (enPartida) misBarcos else emptyList(),
+                hundidosAjenos = if (combatiendo) hundidosAjenos else emptyList(),
+                disparos = if (combatiendo) disparos else emptyList(),
                 bandeja = if (prepararBandeja) ReglasColocacion.flotaInicial() else e.bandeja,
                 seleccion = if (prepararBandeja) 0 else e.seleccion,
                 pantalla = if (enPartida) Pantalla.MAPA else Pantalla.SALA_ESPERA
@@ -395,6 +486,13 @@ class SalaViewModel(app: Application) : AndroidViewModel(app) {
             "Ese sitio ya lo ocupa otro barco",
             "La flota tiene que ser de 4 barcos: 4, 3, 2 y 2 casillas",
             "No estás jugando en esta sala",
+            "La partida no está en juego",
+            "No es tu turno",
+            "Esa casilla está fuera del mapa",
+            "No puedes disparar a tu propia zona",
+            "No se puede disparar a una isla",
+            "Ya se ha disparado a esa casilla",
+            "Ahí ya hay un barco hundido",
             "No hay sesión"
         )
         return conocidos.firstOrNull { texto.contains(it) } ?: "Error: $texto"
