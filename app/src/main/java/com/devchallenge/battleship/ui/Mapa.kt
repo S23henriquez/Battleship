@@ -243,7 +243,11 @@ fun TarjetaZona(estado: EstadoUi, vm: SalaViewModel) {
             color = Tinta
         )
         if (estado.colocando && !estado.yoListo) {
-            Temporizador(estado.sala?.turnoInicio, SEGUNDOS_COLOCACION, vm::tiempoAgotado)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Temporizador(estado.sala?.turnoInicio, SEGUNDOS_COLOCACION, vm::tiempoAgotado)
+                Spacer(Modifier.weight(1f))
+                BotonesSonido(estado, vm)
+            }
             Text(
                 "Toca un barco de la bandeja (abajo) para ponerlo en tu zona. " +
                     "Arrástralo para moverlo: sombra verde = cabe, roja = no cabe. " +
@@ -357,6 +361,7 @@ fun BarraTurno(estado: EstadoUi, vm: SalaViewModel, alerta: Boolean) {
                     // TalkBack anuncia cada cambio de turno
                     .semantics { liveRegion = LiveRegionMode.Polite; heading() }
             )
+            BotonesSonido(estado, vm)
             Temporizador(estado.sala?.turnoInicio, SEGUNDOS_TURNO, vm::turnoAgotado)
         }
         if (miTurno) {

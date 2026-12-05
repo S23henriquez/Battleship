@@ -51,7 +51,10 @@ data class EstadoUi(
     val disparando: Boolean = false,
     val aviso: String? = null,                        // mensaje corto (Toast) al tocar una casilla que no vale
     // --- Fase 5: resultado ---
-    val resultado: ResultadoPartida? = null           // clasificación y estadísticas cuando la partida acaba
+    val resultado: ResultadoPartida? = null,          // clasificación y estadísticas cuando la partida acaba
+    // --- Fase 6: sonido ---
+    val musicaActiva: Boolean = true,
+    val efectosActivos: Boolean = true
 ) {
     val soyHost: Boolean get() = sala?.host == miUid
     val salaLlena: Boolean get() = sala != null && jugadores.size == sala.nJugadores
@@ -89,7 +92,9 @@ class SalaViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 val uid = repo.asegurarSesion()
                 val nickname = limpiarNickname(prefs.nicknameGuardado()).trim()
-                _estado.update { it.copy(miUid = uid, nickname = nickname) }
+                val musica = prefs.musicaActiva()
+                val efectos = prefs.efectosActivos()
+                _estado.update { it.copy(miUid = uid, nickname = nickname, musicaActiva = musica, efectosActivos = efectos) }
 
                 // Reconexión: si había una sala guardada y seguimos dentro, volvemos a ella
                 val salaGuardada = prefs.salaGuardada()
@@ -412,6 +417,25 @@ class SalaViewModel(app: Application) : AndroidViewModel(app) {
                 saltando = false
             }
         }
+    }
+
+    // ---------------------------------------------------------------
+    // FASE 6: sonido (se guarda en el móvil)
+    // ---------------------------------------------------------------
+
+    fun alternarMusica() {
+        _estado.update { it.copy(musicaActiva = !it.musicaActiva) }
+        guardarSonido()
+    }
+
+    fun alternarEfectos() {
+        _estado.update { it.copy(efectosActivos = !it.efectosActivos) }
+        guardarSonido()
+    }
+
+    private fun guardarSonido() {
+        val e = _estado.value
+        viewModelScope.launch { prefs.guardarSonido(e.musicaActiva, e.efectosActivos) }
     }
 
     /** El Toast ya se ha mostrado. */

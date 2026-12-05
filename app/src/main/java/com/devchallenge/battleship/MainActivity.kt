@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.devchallenge.battleship.ui.FondoMar
+import com.devchallenge.battleship.ui.GestorSonido
 import com.devchallenge.battleship.ui.Pantalla
 import com.devchallenge.battleship.ui.PantallaInicio
 import com.devchallenge.battleship.ui.PantallaMapa
@@ -37,6 +38,9 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun App(vm: SalaViewModel = viewModel()) {
     val estado by vm.estado.collectAsStateWithLifecycle()
+
+    // Música y efectos según lo que pasa en la partida (fase 6)
+    GestorSonido(estado)
 
     when (estado.pantalla) {
         Pantalla.CARGANDO -> FondoMar {
