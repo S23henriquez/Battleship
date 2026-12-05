@@ -15,7 +15,8 @@ data class Sala(
     val ancho: Int = 16,             // columnas: 8 con 2 jugadores, 16 con 3 o 4
     val ganador: String? = null,     // uid del ganador cuando estado = "terminada"
     @SerialName("turno_actual") val turnoActual: Int? = null,     // NÚMERO (1-4) del jugador al que le toca
-    @SerialName("turno_inicio") val turnoInicio: String? = null   // cuándo empezó el turno o la colocación
+    @SerialName("turno_inicio") val turnoInicio: String? = null,  // cuándo empezó el turno o la colocación
+    val revancha: String? = null     // id de la sala de revancha, si alguien la ha pedido
 )
 
 /** Fila de la tabla "jugadores". */
@@ -66,6 +67,44 @@ data class ResultadoDisparo(
     val dueno: String? = null,       // nickname del dueño, solo si es "hundido"
     val eliminado: String? = null,   // nickname del jugador eliminado con este disparo
     val terminada: Boolean = false
+)
+
+/** Lo que devuelve resultado(sala): el endpoint con el ganador y las estadísticas. */
+@Serializable
+data class ResultadoPartida(
+    val estado: String,
+    val terminada: Boolean,
+    @SerialName("duracion_segundos") val duracionSegundos: Int? = null,
+    @SerialName("total_disparos") val totalDisparos: Int = 0,
+    @SerialName("revancha_codigo") val revanchaCodigo: String? = null,
+    val jugadores: List<ResultadoJugador> = emptyList()
+)
+
+/** Una fila de la clasificación. motivo: null (sigue / ha ganado), "hundido", "sin_disparar" o "abandono". */
+@Serializable
+data class ResultadoJugador(
+    val puesto: Int,
+    val nickname: String,
+    val numero: Int,
+    val color: String,
+    val flota: String,
+    @SerialName("soy_yo") val soyYo: Boolean = false,
+    val ganador: Boolean = false,
+    val eliminado: Boolean = false,
+    val motivo: String? = null,
+    val disparos: Int = 0,
+    val aciertos: Int = 0,
+    val punteria: Int = 0,
+    @SerialName("barcos_hundidos") val barcosHundidos: Int = 0,
+    @SerialName("barcos_a_flote") val barcosAFlote: Int = 0
+)
+
+/** Lo que devuelve revancha(sala). creada = true si la sala nueva la acabas de crear tú (eres el anfitrión). */
+@Serializable
+data class RespuestaRevancha(
+    @SerialName("sala_id") val salaId: String,
+    val codigo: String,
+    val creada: Boolean
 )
 
 /** Una casilla de isla del mapa (las islas de 2 casillas son 2 filas). */

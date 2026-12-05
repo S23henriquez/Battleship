@@ -65,6 +65,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -72,6 +73,8 @@ import android.widget.Toast
 import com.devchallenge.battleship.R
 import com.devchallenge.battleship.data.BarcoColocado
 import com.devchallenge.battleship.data.Disparo
+import com.devchallenge.battleship.data.Jugador
+import com.devchallenge.battleship.data.ResultadoPartida
 import com.devchallenge.battleship.data.textoDisparo
 import com.devchallenge.battleship.data.Isla
 import com.devchallenge.battleship.data.PiezaFlota
@@ -164,6 +167,10 @@ fun PantallaMapa(estado: EstadoUi, vm: SalaViewModel) {
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 if (combatiendo) {
+                    // Partida acabada: la clasificación va antes que el mapa
+                    if (estado.sala?.estado == "terminada") {
+                        estado.resultado?.let { TarjetaResultado(it) }
+                    }
                     // BATALLA: primero el mapa (cabe en la pantalla) y debajo todo lo demás
                     TarjetaTablero(estado, vm, miColor, altoMapa = altoDisponible, conLeyenda = false)
                     TarjetaCartoon { LeyendaMapa(miColor, conDisparos = true) }
@@ -405,7 +412,65 @@ fun CartelFinal(estado: EstadoUi, vm: SalaViewModel) {
         )
         UltimoDisparo(estado)
         Marcador(estado)
-        BotonCartoon("Volver al inicio", vm::volverAlInicio)
+        // Otra partida: si otro jugador ya ha pedido la revancha, el botón lo dice
+        val hayRevancha = estado.sala?.revancha != null
+        BotonCartoon(
+            if (hayRevancha) "🔄 Unirse a la revancha" else "🔄 Revancha (mismos jugadores)",
+            vm::revancha,
+            enabled = !estado.ocupado
+        )
+        if (hayRevancha) {
+            Text("¡Alguien ha pedido la revancha! Pulsa para entrar en la sala nueva.",
+                color = Tinta, fontSize = 14.sp,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        }
+        BotonCartoon("Volver al inicio", vm::volverAlInicio, color = Color.White)
+    }
+}
+
+/** Clasificación final con las estadísticas de cada jugador (datos del endpoint resultado). */
+@Composable
+fun TarjetaResultado(r: ResultadoPartida) {
+    TarjetaCartoon {
+        Text("Clasificación", fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Tinta,
+            modifier = Modifier.semantics { heading() })
+        val duracion = r.duracionSegundos?.let { s -> if (s >= 60) "${s / 60} min ${s % 60} s" else "$s s" }
+        Text(
+            listOfNotNull(duracion?.let { "Batalla de $it" }, "${r.totalDisparos} disparos en total").joinToString(" · "),
+            color = Tinta, fontSize = 14.sp
+        )
+        r.jugadores.forEach { j ->
+            val medalla = when (j.puesto) { 1 -> "🥇"; 2 -> "🥈"; 3 -> "🥉"; else -> "${j.puesto}." }
+            val motivo = when {
+                j.ganador -> "Ganador"
+                j.motivo == "hundido" -> "Le hundieron la flota"
+                j.motivo == "sin_disparar" -> "Fuera por no disparar 3 turnos"
+                j.motivo == "abandono" -> "Abandonó"
+                else -> "Sigue a flote"
+            }
+            val estadisticas = "${j.disparos} disparos · ${j.punteria} % de puntería · " +
+                "${j.barcosHundidos} ${if (j.barcosHundidos == 1) "barco hundido" else "barcos hundidos"}"
+            val nombre = j.nickname + if (j.soyYo) " (tú)" else ""
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = "Puesto ${j.puesto}: $nombre. $motivo. $estadisticas"
+                    },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(medalla, fontSize = 22.sp, color = Tinta, modifier = Modifier.width(36.dp))
+                Text(iconoJugador(j.numero), color = colorDesdeHex(j.color), fontSize = 20.sp)
+                Spacer(Modifier.size(8.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(nombre, color = Tinta, fontSize = 17.sp,
+                        fontWeight = if (j.soyYo || j.ganador) FontWeight.Bold else FontWeight.Normal)
+                    Text(motivo, color = Tinta, fontSize = 13.sp)
+                    Text(estadisticas, color = Tinta, fontSize = 13.sp)
+                }
+            }
+        }
     }
 }
 
@@ -433,18 +498,36 @@ fun Marcador(estado: EstadoUi) {
         val aFlote = if (j.eliminado) 0 else (BARCOS_POR_JUGADOR - hundidos).coerceAtLeast(0)
         Triple(j, aFlote, j.uid == estado.miUid)
     }
-    Text(
-        partes.joinToString("  ·  ") { (j, aFlote, soyYo) ->
-            "${iconoJugador(j.numero)} ${if (soyYo) "Tú" else j.nickname} $aFlote/$BARCOS_POR_JUGADOR"
-        },
-        color = Tinta,
-        fontSize = 14.sp,
-        modifier = Modifier.semantics {
+    // Si alguien ha quedado fuera, se dice por qué (perder 3 turnos seguidos es la única causa que se sabe aquí)
+    fun valor(j: Jugador, aFlote: Int) = when {
+        j.eliminado && j.turnosSaltados >= 3 -> "fuera (no disparó)"
+        j.eliminado -> "fuera"
+        else -> "$aFlote/$BARCOS_POR_JUGADOR"
+    }
+    // Dos jugadores por fila, en columnas fijas: ningún nombre se parte en dos líneas
+    Column(
+        Modifier.semantics(mergeDescendants = true) {
             contentDescription = "Barcos a flote: " + partes.joinToString(", ") { (j, aFlote, soyYo) ->
-                "${if (soyYo) "tú" else j.nickname} $aFlote de $BARCOS_POR_JUGADOR"
+                "${if (soyYo) "tú" else j.nickname} ${valor(j, aFlote).replace("/$BARCOS_POR_JUGADOR", " de $BARCOS_POR_JUGADOR")}"
             }
         }
-    )
+    ) {
+        partes.chunked(2).forEach { fila ->
+            Row(Modifier.fillMaxWidth()) {
+                fila.forEach { (j, aFlote, soyYo) ->
+                    Text(
+                        "${iconoJugador(j.numero)} ${if (soyYo) "Tú" else j.nickname} ${valor(j, aFlote)}",
+                        color = Tinta,
+                        fontSize = 14.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                if (fila.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
 }
 
 private const val BARCOS_POR_JUGADOR = 4

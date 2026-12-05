@@ -7,6 +7,7 @@ import com.devchallenge.battleship.data.Barco
 import com.devchallenge.battleship.data.BarcoColocado
 import com.devchallenge.battleship.data.Disparo
 import com.devchallenge.battleship.data.ReglasDisparo
+import com.devchallenge.battleship.data.ResultadoPartida
 import com.devchallenge.battleship.data.Flota
 import com.devchallenge.battleship.data.Isla
 import com.devchallenge.battleship.data.PiezaFlota
@@ -48,7 +49,9 @@ data class EstadoUi(
     val disparos: List<Disparo> = emptyList(),        // todos los de la sala, del más antiguo al más nuevo
     val hundidosAjenos: List<Barco> = emptyList(),    // barcos hundidos de los demás (visibles para todos)
     val disparando: Boolean = false,
-    val aviso: String? = null                         // mensaje corto (Toast) al tocar una casilla que no vale
+    val aviso: String? = null,                        // mensaje corto (Toast) al tocar una casilla que no vale
+    // --- Fase 5: resultado ---
+    val resultado: ResultadoPartida? = null           // clasificación y estadísticas cuando la partida acaba
 ) {
     val soyHost: Boolean get() = sala?.host == miUid
     val salaLlena: Boolean get() = sala != null && jugadores.size == sala.nJugadores
@@ -85,7 +88,7 @@ class SalaViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 val uid = repo.asegurarSesion()
-                val nickname = prefs.nicknameGuardado()
+                val nickname = limpiarNickname(prefs.nicknameGuardado()).trim()
                 _estado.update { it.copy(miUid = uid, nickname = nickname) }
 
                 // Reconexión: si había una sala guardada y seguimos dentro, volvemos a ella
@@ -104,7 +107,11 @@ class SalaViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun cambiarNickname(valor: String) = _estado.update { it.copy(nickname = valor.take(16), error = null) }
+    /** Sin saltos de línea: en el emulador, el Intro del teclado del ordenador los metía en el nombre. */
+    fun cambiarNickname(valor: String) =
+        _estado.update { it.copy(nickname = limpiarNickname(valor).trimStart().take(16), error = null) }
+
+    private fun limpiarNickname(valor: String) = valor.replace(Regex("[\\s\\p{Cntrl}]+"), " ")
 
     fun elegirFlota(flota: Flota) {
         _estado.update { it.copy(flota = flota) }
@@ -167,12 +174,43 @@ class SalaViewModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun irAlInicio() {
         prefs.olvidarSala()
+        limpiarPartida()
+        _estado.update { it.copy(pantalla = Pantalla.INICIO, sala = null, jugadores = emptyList()) }
+    }
+
+    /** Borra todo lo de la partida anterior (mapa, flota, disparos, resultado). */
+    private fun limpiarPartida() {
         _estado.update {
             it.copy(
-                pantalla = Pantalla.INICIO, sala = null, jugadores = emptyList(), islas = emptyList(), miZona = null,
+                islas = emptyList(), miZona = null,
                 bandeja = emptyList(), colocados = emptyList(), seleccion = null, horizontal = true, misBarcos = emptyList(),
-                disparos = emptyList(), hundidosAjenos = emptyList(), disparando = false, aviso = null
+                disparos = emptyList(), hundidosAjenos = emptyList(), disparando = false, aviso = null,
+                resultado = null
             )
+        }
+    }
+
+    // ---------------------------------------------------------------
+    // FASE 5: otra partida (revancha)
+    // ---------------------------------------------------------------
+
+    /**
+     * El primero que pulsa "Revancha" crea una sala nueva con los mismos jugadores (y es su anfitrión).
+     * Los demás, al pulsar, entran en esa misma sala con su nickname y su flota de siempre.
+     */
+    fun revancha() {
+        val sala = _estado.value.sala ?: return
+        viewModelScope.launch {
+            ejecutar {
+                val r = repo.pedirRevancha(sala.id)
+                val e = _estado.value
+                val salaId = if (r.creada) {
+                    r.salaId
+                } else {
+                    repo.unirseSala(r.codigo, e.yo?.nickname ?: e.nickname.trim(), e.flota).salaId
+                }
+                entrarEnSala(salaId)
+            }
         }
     }
 
@@ -382,6 +420,8 @@ class SalaViewModel(app: Application) : AndroidViewModel(app) {
     // ---------------------------------------------------------------
 
     private suspend fun entrarEnSala(salaId: String) {
+        // Si venimos de otra sala (revancha), que no se mezcle nada de la partida anterior
+        if (_estado.value.sala?.id != salaId) limpiarPartida()
         prefs.guardarSala(salaId)
         recargar(salaId)   // decide si mostrar la sala de espera o el mapa
 
@@ -430,6 +470,11 @@ class SalaViewModel(app: Application) : AndroidViewModel(app) {
             misBarcos = repo.obtenerMisBarcos(yo.id)
         }
 
+        // Al acabar: la clasificación y las estadísticas, del endpoint resultado(sala)
+        val resultado = if (sala.estado == "terminada" && yo != null) {
+            try { repo.obtenerResultado(salaId) } catch (_: Exception) { null }
+        } else null
+
         _estado.update { e ->
             // Al entrar en la fase de colocación, preparo la bandeja con mi flota (una sola vez)
             val prepararBandeja = sala.estado == "colocando" && yo != null && !yo.listo &&
@@ -445,6 +490,7 @@ class SalaViewModel(app: Application) : AndroidViewModel(app) {
                 disparos = if (combatiendo) disparos else emptyList(),
                 bandeja = if (prepararBandeja) ReglasColocacion.flotaInicial() else e.bandeja,
                 seleccion = if (prepararBandeja) 0 else e.seleccion,
+                resultado = resultado,
                 pantalla = if (enPartida) Pantalla.MAPA else Pantalla.SALA_ESPERA
             )
         }
@@ -493,6 +539,7 @@ class SalaViewModel(app: Application) : AndroidViewModel(app) {
             "No se puede disparar a una isla",
             "Ya se ha disparado a esa casilla",
             "Ahí ya hay un barco hundido",
+            "La partida todavía no ha terminado",
             "No hay sesión"
         )
         return conocidos.firstOrNull { texto.contains(it) } ?: "Error: $texto"

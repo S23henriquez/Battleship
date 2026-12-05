@@ -137,6 +137,18 @@ class SalaRepository {
             filter { eq("sala_id", salaId) }
         }.decodeList<Barco>()
 
+    // ---------------------------------------------------------------
+    // FASE 5: resultado y revancha
+    // ---------------------------------------------------------------
+
+    /** El endpoint del enunciado: quién ha ganado + clasificación y estadísticas de la sala. */
+    suspend fun obtenerResultado(salaId: String): ResultadoPartida =
+        supabase.postgrest.rpc("resultado", buildJsonObject { put("p_sala", salaId) }).decodeAs()
+
+    /** Otra partida: crea la sala de revancha o devuelve la que ya creó otro jugador. */
+    suspend fun pedirRevancha(salaId: String): RespuestaRevancha =
+        supabase.postgrest.rpc("revancha", buildJsonObject { put("p_sala", salaId) }).decodeAs()
+
     /** Devuelve null si la sala ya no existe o el jugador no está en ella (el RLS la oculta). */
     suspend fun obtenerSala(salaId: String): Sala? =
         supabase.from("salas").select {
