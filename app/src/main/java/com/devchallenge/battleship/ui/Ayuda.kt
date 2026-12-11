@@ -43,10 +43,6 @@ fun talkBackActivo(): Boolean {
     }
 }
 
-/** Paneles de botones: si el jugador los ha activado en Ajustes, o siempre con TalkBack. */
-@Composable
-fun usarControlesBotones(estado: EstadoUi): Boolean = estado.controlesBotones || talkBackActivo()
-
 /** Los dos botones de arriba: "Cómo jugar" y "Ajustes". */
 @Composable
 fun BotonesAyuda(onComoJugar: () -> Unit, onAjustes: () -> Unit, modifier: Modifier = Modifier) {
@@ -91,9 +87,11 @@ fun DialogoComoJugar(onCerrar: () -> Unit) {
                     "En tu turno, toca una casilla fuera de tu zona.",
                     "Tienes 20 segundos. Si pierdes 3 turnos seguidos, quedas eliminado.",
                     "💧 agua · 💥 tocado · ☠ hundido (se ve de quién era).")
-                Seccion("♿ Sin tocar el mapa",
-                    "En Ajustes activa \"Controles con botones\" para colocar y disparar con flechas.",
-                    "Con TalkBack se activan solos.")
+                Seccion("♿ Con TalkBack",
+                    "Desliza por el mapa: se lee cada casilla (\"C7, agua\").",
+                    "Toca dos veces para disparar a la casilla que oyes.",
+                    "Al colocar: toca dos veces un barco para elegirlo y después una casilla libre para moverlo. " +
+                        "\"Girar\" está en el menú de acciones de TalkBack.")
             }
         },
         confirmButton = { TextButton(onClick = onCerrar) { Text("Entendido", color = Tinta) } }
@@ -127,7 +125,6 @@ private fun FilaAjuste(
 /** Ajustes: sonido y accesibilidad. Se guardan en el móvil. */
 @Composable
 fun DialogoAjustes(estado: EstadoUi, vm: SalaViewModel, onCerrar: () -> Unit) {
-    val conTalkBack = talkBackActivo()
     AlertDialog(
         onDismissRequest = onCerrar,
         containerColor = Arena,
@@ -136,14 +133,6 @@ fun DialogoAjustes(estado: EstadoUi, vm: SalaViewModel, onCerrar: () -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 FilaAjuste("🎵 Música", null, estado.musicaActiva, onCambio = vm::alternarMusica)
                 FilaAjuste("🔊 Efectos de sonido", null, estado.efectosActivos, onCambio = vm::alternarEfectos)
-                FilaAjuste(
-                    "♿ Controles con botones",
-                    if (conTalkBack) "Siempre activados con TalkBack"
-                    else "Colocar y disparar con flechas, sin tocar el mapa",
-                    activo = estado.controlesBotones || conTalkBack,
-                    habilitado = !conTalkBack,
-                    onCambio = vm::alternarControlesBotones
-                )
             }
         },
         confirmButton = { TextButton(onClick = onCerrar) { Text("Cerrar", color = Tinta) } }
