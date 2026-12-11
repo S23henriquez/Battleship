@@ -44,6 +44,15 @@ class Preferencias(private val context: Context) {
         }
     }
 
+    // Accesibilidad: jugar con botones en vez de tocar/arrastrar el mapa
+    private val claveBotones = booleanPreferencesKey("controles_botones")
+
+    suspend fun controlesBotones(): Boolean = context.dataStore.data.first()[claveBotones] ?: false
+
+    suspend fun guardarControlesBotones(activo: Boolean) {
+        context.dataStore.edit { it[claveBotones] = activo }
+    }
+
     suspend fun olvidarSala() {
         context.dataStore.edit { it.remove(claveSala) }
     }

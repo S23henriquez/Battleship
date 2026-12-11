@@ -7,6 +7,8 @@ import com.devchallenge.battleship.data.Barco
 import com.devchallenge.battleship.data.BarcoColocado
 import com.devchallenge.battleship.data.Disparo
 import com.devchallenge.battleship.data.ReglasDisparo
+import com.devchallenge.battleship.data.nombreBarco
+import com.devchallenge.battleship.data.nombreCasilla
 import com.devchallenge.battleship.data.ResultadoPartida
 import com.devchallenge.battleship.data.Flota
 import com.devchallenge.battleship.data.Isla
@@ -54,7 +56,9 @@ data class EstadoUi(
     val resultado: ResultadoPartida? = null,          // clasificación y estadísticas cuando la partida acaba
     // --- Fase 6: sonido ---
     val musicaActiva: Boolean = true,
-    val efectosActivos: Boolean = true
+    val efectosActivos: Boolean = true,
+    // --- Fase 6: ajustes de accesibilidad ---
+    val controlesBotones: Boolean = false    // paneles para colocar y disparar con botones (siempre con TalkBack)
 ) {
     val soyHost: Boolean get() = sala?.host == miUid
     val salaLlena: Boolean get() = sala != null && jugadores.size == sala.nJugadores
@@ -94,7 +98,11 @@ class SalaViewModel(app: Application) : AndroidViewModel(app) {
                 val nickname = limpiarNickname(prefs.nicknameGuardado()).trim()
                 val musica = prefs.musicaActiva()
                 val efectos = prefs.efectosActivos()
-                _estado.update { it.copy(miUid = uid, nickname = nickname, musicaActiva = musica, efectosActivos = efectos) }
+                val botones = prefs.controlesBotones()
+                _estado.update {
+                    it.copy(miUid = uid, nickname = nickname, musicaActiva = musica, efectosActivos = efectos,
+                        controlesBotones = botones)
+                }
 
                 // Reconexión: si había una sala guardada y seguimos dentro, volvemos a ella
                 val salaGuardada = prefs.salaGuardada()
@@ -305,6 +313,55 @@ class SalaViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // ---------------------------------------------------------------
+    // FASE 6: accesibilidad. Colocar con botones, sin arrastrar.
+    // El resultado se avisa con un Toast, que TalkBack lee en voz alta.
+    // ---------------------------------------------------------------
+
+    /** Mover el barco "indice" para que empiece en (x, y). */
+    fun moverBarcoA(indice: Int, x: Int, y: Int) {
+        val e = _estado.value
+        val zona = e.miZona ?: return
+        if (!e.colocando || e.yoListo || indice !in e.colocados.indices) return
+        val barco = e.colocados[indice]
+        val candidato = barco.copy(x = x, y = y)
+        val otros = e.colocados.filterIndexed { i, _ -> i != indice }
+        val motivo = ReglasColocacion.motivoNoCabe(candidato, otros, zona, e.islas)
+        if (motivo == null) {
+            _estado.update {
+                it.copy(
+                    colocados = e.colocados.mapIndexed { i, b -> if (i == indice) candidato else b },
+                    aviso = "${nombreBarco(barco.tamano).replaceFirstChar { c -> c.uppercase() }} movido a ${nombreCasilla(x, y)}",
+                    error = null
+                )
+            }
+        } else {
+            _estado.update { it.copy(aviso = motivo) }
+        }
+    }
+
+    /** Girar el barco "indice" entre horizontal y vertical. */
+    fun girarBarco(indice: Int) {
+        val e = _estado.value
+        val zona = e.miZona ?: return
+        if (!e.colocando || e.yoListo || indice !in e.colocados.indices) return
+        val barco = e.colocados[indice]
+        val girado = barco.copy(horizontal = !barco.horizontal)
+        val otros = e.colocados.filterIndexed { i, _ -> i != indice }
+        val motivo = ReglasColocacion.motivoNoCabe(girado, otros, zona, e.islas)
+        _estado.update {
+            if (motivo == null) {
+                it.copy(
+                    colocados = e.colocados.mapIndexed { i, b -> if (i == indice) girado else b },
+                    aviso = "Ahora está en ${if (girado.horizontal) "horizontal" else "vertical"}",
+                    error = null
+                )
+            } else {
+                it.copy(aviso = "No cabe girado aquí: $motivo")
+            }
+        }
+    }
+
     /** Para dibujar la sombra verde/roja mientras se arrastra (mismas reglas que al soltar). */
     fun cabeEn(indice: Int, candidato: BarcoColocado): Boolean {
         val e = _estado.value
@@ -431,6 +488,12 @@ class SalaViewModel(app: Application) : AndroidViewModel(app) {
     fun alternarEfectos() {
         _estado.update { it.copy(efectosActivos = !it.efectosActivos) }
         guardarSonido()
+    }
+
+    fun alternarControlesBotones() {
+        _estado.update { it.copy(controlesBotones = !it.controlesBotones) }
+        val activo = _estado.value.controlesBotones
+        viewModelScope.launch { prefs.guardarControlesBotones(activo) }
     }
 
     private fun guardarSonido() {

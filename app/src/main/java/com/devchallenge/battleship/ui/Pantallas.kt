@@ -177,6 +177,11 @@ fun SelectorFlota(seleccionada: Flota, onElegir: (Flota) -> Unit) {
 fun PantallaInicio(estado: EstadoUi, vm: SalaViewModel) {
     var nJugadores by remember { mutableIntStateOf(2) }
     var codigo by remember { mutableStateOf("") }
+    var verComoJugar by remember { mutableStateOf(false) }
+    var verAjustes by remember { mutableStateOf(false) }
+
+    if (verComoJugar) DialogoComoJugar { verComoJugar = false }
+    if (verAjustes) DialogoAjustes(estado, vm) { verAjustes = false }
 
     FondoMar {
         Column(
@@ -193,6 +198,10 @@ fun PantallaInicio(estado: EstadoUi, vm: SalaViewModel) {
                 modifier = Modifier.semantics { heading() }
             )
 
+            // Reglas y ajustes, a un toque (antes la información estaba repartida por las pantallas)
+            BotonesAyuda(onComoJugar = { verComoJugar = true }, onAjustes = { verAjustes = true },
+                modifier = Modifier.widthIn(max = 480.dp))
+
             TarjetaCartoon {
                 OutlinedTextField(
                     value = estado.nickname,
@@ -202,8 +211,6 @@ fun PantallaInicio(estado: EstadoUi, vm: SalaViewModel) {
                     modifier = Modifier.fillMaxWidth()
                 )
                 SelectorFlota(estado.flota, vm::elegirFlota)
-                Text("Música y efectos de sonido:", color = Tinta, fontSize = 14.sp)
-                BotonesSonido(estado, vm)
             }
 
             TarjetaCartoon {

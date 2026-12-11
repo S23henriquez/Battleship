@@ -75,6 +75,8 @@ import com.devchallenge.battleship.data.BarcoColocado
 import com.devchallenge.battleship.data.Disparo
 import com.devchallenge.battleship.data.Jugador
 import com.devchallenge.battleship.data.ResultadoPartida
+import com.devchallenge.battleship.data.nombreBarco
+import com.devchallenge.battleship.data.nombreCasilla
 import com.devchallenge.battleship.data.textoDisparo
 import com.devchallenge.battleship.data.Isla
 import com.devchallenge.battleship.data.PiezaFlota
@@ -146,6 +148,18 @@ fun PantallaMapa(estado: EstadoUi, vm: SalaViewModel) {
 
     val combatiendo = estado.sala?.estado == "jugando" || estado.sala?.estado == "terminada"
 
+    // Accesibilidad: casilla elegida con los botones (se marca en el mapa) y barco elegido para mover.
+    // Se reinicia al cambiar de fase, para no arrastrar una casilla de tu zona a la batalla.
+    var marcada by remember(estado.sala?.id, estado.sala?.estado) { mutableStateOf<Pair<Int, Int>?>(null) }
+    var barcoElegido by remember(estado.sala?.id) { mutableStateOf(0) }
+
+    // Cómo jugar / Ajustes, también desde dentro de la partida
+    var verComoJugar by remember { mutableStateOf(false) }
+    var verAjustes by remember { mutableStateOf(false) }
+    if (verComoJugar) DialogoComoJugar { verComoJugar = false }
+    if (verAjustes) DialogoAjustes(estado, vm) { verAjustes = false }
+    val botones = usarControlesBotones(estado)
+
     FondoMar {
       Column(
           Modifier.fillMaxSize(),
@@ -172,10 +186,14 @@ fun PantallaMapa(estado: EstadoUi, vm: SalaViewModel) {
                         estado.resultado?.let { TarjetaResultado(it) }
                     }
                     // BATALLA: primero el mapa (cabe en la pantalla) y debajo todo lo demás
-                    TarjetaTablero(estado, vm, miColor, altoMapa = altoDisponible, conLeyenda = false)
+                    TarjetaTablero(estado, vm, miColor, altoMapa = altoDisponible, conLeyenda = false,
+                        marcada = if (botones && estado.jugando) marcada else null)
+                    if (botones && estado.jugando && estado.yo?.eliminado == false) {
+                        PanelDisparo(estado, vm, marcada) { marcada = it }
+                    }
                     TarjetaCartoon { LeyendaMapa(miColor, conDisparos = true) }
                     if (estado.disparos.isNotEmpty()) RegistroDisparos(estado)
-                    TarjetaZona(estado, vm)
+                    TarjetaZona(estado, vm, onComoJugar = { verComoJugar = true }, onAjustes = { verAjustes = true })
                     TarjetaOrdenTurnos(estado)
                     if (estado.yo?.eliminado == true && estado.sala?.estado == "jugando") {
                         TarjetaCartoon {
@@ -196,10 +214,15 @@ fun PantallaMapa(estado: EstadoUi, vm: SalaViewModel) {
                         color = Color.White,
                         modifier = Modifier.semantics { heading() }
                     )
-                    TarjetaZona(estado, vm)
-                    TarjetaTablero(estado, vm, miColor, altoMapa = Dp.Infinity, conLeyenda = true)
-                    if (estado.colocando && !estado.yoListo) {
+                    TarjetaZona(estado, vm, onComoJugar = { verComoJugar = true }, onAjustes = { verAjustes = true })
+                    val colocandoYo = estado.colocando && !estado.yoListo
+                    TarjetaTablero(estado, vm, miColor, altoMapa = Dp.Infinity, conLeyenda = true,
+                        marcada = if (botones && colocandoYo && estado.colocados.isNotEmpty()) marcada else null)
+                    if (colocandoYo) {
                         PanelColocacion(estado, vm)
+                        if (botones) {
+                            PanelMoverBarco(estado, vm, barcoElegido, { barcoElegido = it }, marcada) { marcada = it }
+                        }
                     }
                     TarjetaOrdenTurnos(estado)
                     if (estado.colocando && estado.yoListo) {
@@ -228,7 +251,12 @@ fun PantallaMapa(estado: EstadoUi, vm: SalaViewModel) {
 
 /** Tu zona (y, mientras colocas, el temporizador y las instrucciones). */
 @Composable
-fun TarjetaZona(estado: EstadoUi, vm: SalaViewModel) {
+fun TarjetaZona(
+    estado: EstadoUi,
+    vm: SalaViewModel,
+    onComoJugar: (() -> Unit)? = null,
+    onAjustes: (() -> Unit)? = null
+) {
     TarjetaCartoon {
         val zona = estado.miZona
         Text(
@@ -243,35 +271,40 @@ fun TarjetaZona(estado: EstadoUi, vm: SalaViewModel) {
             color = Tinta
         )
         if (estado.colocando && !estado.yoListo) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Temporizador(estado.sala?.turnoInicio, SEGUNDOS_COLOCACION, vm::tiempoAgotado)
-                Spacer(Modifier.weight(1f))
-                BotonesSonido(estado, vm)
-            }
-            Text(
-                "Toca un barco de la bandeja (abajo) para ponerlo en tu zona. " +
-                    "Arrástralo para moverlo: sombra verde = cabe, roja = no cabe. " +
-                    "Tócalo para girarlo (horizontal o vertical). Sácalo de tu zona para devolverlo a la bandeja. " +
-                    "Pueden ir pegados, pero no encima de otro barco ni de una isla.",
-                color = Tinta, fontSize = 14.sp
-            )
+            Temporizador(estado.sala?.turnoInicio, SEGUNDOS_COLOCACION, vm::tiempoAgotado)
+            // Una línea; el resto está en "Cómo jugar"
+            Text("Coloca tus 4 barcos: tócalos para girarlos y arrástralos para moverlos.",
+                color = Tinta, fontSize = 14.sp)
+        }
+        if (onComoJugar != null && onAjustes != null) {
+            BotonesAyudaPequenos(onComoJugar, onAjustes)
         }
     }
 }
 
 /** El mapa dentro de su tarjeta. En la batalla, altoMapa limita el tamaño para que quepa sin scroll. */
 @Composable
-fun TarjetaTablero(estado: EstadoUi, vm: SalaViewModel, miColor: Color, altoMapa: Dp, conLeyenda: Boolean) {
+fun TarjetaTablero(
+    estado: EstadoUi,
+    vm: SalaViewModel,
+    miColor: Color,
+    altoMapa: Dp,
+    conLeyenda: Boolean,
+    marcada: Pair<Int, Int>? = null
+) {
+    // Con TalkBack, el doble toque sobre el mapa caería en la casilla del centro y dispararía sin querer:
+    // en ese caso el mapa solo se lee, y se juega con los paneles de botones.
+    val conTalkBack = talkBackActivo()
     TarjetaCartoon {
-        val colocandoYo = estado.colocando && !estado.yoListo
-        val puedoDisparar = estado.jugando && estado.yo?.eliminado == false
+        val colocandoYo = estado.colocando && !estado.yoListo && !conTalkBack
+        val puedoDisparar = estado.jugando && estado.yo?.eliminado == false && !conTalkBack
         Tablero(
             islas = estado.islas,
             miZona = estado.miZona,
             miColor = miColor,
             columnas = estado.sala?.ancho ?: 16,
             // Mis barcos a flote con su sprite; los hundidos (míos y ajenos) como pecios
-            barcos = if (colocandoYo) estado.colocados
+            barcos = if (estado.colocando && !estado.yoListo) estado.colocados
                      else estado.misBarcos.filter { !it.hundido }.map { it.comoColocado() },
             pecios = estado.barcosVisibles.filter { it.hundido }.map { it.comoColocado() },
             disparos = estado.disparos,
@@ -284,7 +317,8 @@ fun TarjetaTablero(estado: EstadoUi, vm: SalaViewModel, miColor: Color, altoMapa
             onSoltar = if (colocandoYo) vm::moverBarco else null,
             cabe = vm::cabeEn,
             // La tarjeta añade 48 dp (relleno + borde) y dejamos un poco de aire
-            altoMaximo = altoMapa - 56.dp
+            altoMaximo = altoMapa - 56.dp,
+            casillaMarcada = marcada
         )
         if (conLeyenda) LeyendaMapa(miColor)
     }
@@ -361,7 +395,6 @@ fun BarraTurno(estado: EstadoUi, vm: SalaViewModel, alerta: Boolean) {
                     // TalkBack anuncia cada cambio de turno
                     .semantics { liveRegion = LiveRegionMode.Polite; heading() }
             )
-            BotonesSonido(estado, vm)
             Temporizador(estado.sala?.turnoInicio, SEGUNDOS_TURNO, vm::turnoAgotado)
         }
         if (miTurno) {
@@ -378,7 +411,11 @@ fun BarraTurno(estado: EstadoUi, vm: SalaViewModel, alerta: Boolean) {
             }
         }
         UltimoDisparo(estado)
-        Marcador(estado)
+        // Marcador y, a su lado, los botones de sonido (así el título no se parte en dos líneas)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { Marcador(estado) }
+            BotonesSonido(estado, vm)
+        }
     }
 }
 
@@ -736,7 +773,8 @@ fun Tablero(
     onTocar: ((Int, Int) -> Unit)? = null,
     onSoltar: ((Int, Int, Int) -> Unit)? = null,          // (índice del barco, x, y)
     cabe: (Int, BarcoColocado) -> Boolean = { _, _ -> true },
-    altoMaximo: Dp = Dp.Infinity                          // en la batalla: que quepa sin scroll
+    altoMaximo: Dp = Dp.Infinity,                         // en la batalla: que quepa sin scroll
+    casillaMarcada: Pair<Int, Int>? = null                // la elegida con los botones (accesibilidad)
 ) {
     // Barco que se está arrastrando: índice y casilla donde quedaría si lo soltaras ahora
     var arrastre by remember { mutableStateOf<Triple<Int, Int, Int>?>(null) }
@@ -758,7 +796,14 @@ fun Tablero(
         val descripcion = buildString {
             append("Mapa de $columnas columnas por $FILAS_MAPA filas con ${contarIslas(islas)} islas.")
             if (miZona != null) append(" Tu zona: ${describirZona(miZona)}.")
-            if (barcos.isNotEmpty()) append(" Tienes ${barcos.size} barcos a flote.")
+            if (barcos.isNotEmpty()) {
+                append(" Tus barcos: ")
+                append(barcos.joinToString("; ") { b ->
+                    "${nombreBarco(b.tamano)} en ${nombreCasilla(b.x, b.y)}, ${if (b.horizontal) "horizontal" else "vertical"}"
+                })
+                append(".")
+            }
+            casillaMarcada?.let { (mx, my) -> append(" Casilla elegida: ${nombreCasilla(mx, my)}.") }
             if (disparos.isNotEmpty()) {
                 append(" ${disparos.size} disparos: ${disparos.count { it.resultado == "agua" }} al agua, ")
                 append("${disparos.count { it.resultado != "agua" }} aciertos y ${pecios.size} barcos hundidos.")
@@ -932,6 +977,15 @@ fun Tablero(
                             cornerRadius = CornerRadius(c * 0.2f),
                             style = Stroke(width = c * 0.12f)
                         )
+                    }
+
+                    // Casilla elegida con los botones: recuadro blanco con borde oscuro (se ve sobre agua y zona)
+                    casillaMarcada?.let { (mx, my) ->
+                        val esquina = Offset(mx * c, my * c)
+                        drawRoundRect(Tinta, topLeft = esquina, size = Size(c, c),
+                            cornerRadius = CornerRadius(c * 0.2f), style = Stroke(width = c * 0.22f))
+                        drawRoundRect(Color.White, topLeft = esquina, size = Size(c, c),
+                            cornerRadius = CornerRadius(c * 0.2f), style = Stroke(width = c * 0.11f))
                     }
 
                     // Borde exterior grueso
